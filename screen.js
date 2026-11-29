@@ -344,7 +344,7 @@
   $('scrBlank').onclick = (e) => { e.stopPropagation(); A.setBlank(!A.blank()); };
   A.onView(render);
 
-  window.ScreenMode = { el, isOn: () => on, isClean: () => clean, refit: () => fit() };
+  window.ScreenMode = { el, isOn: () => on, isClean: () => clean, refit: () => fit(), openClean: () => { if (!on) open(); setClean(true); } };
 
   // Botón en la barra de controles
   const btn = $('screenBtn');

@@ -641,7 +641,9 @@
     angelusFromPeers: () => peersList().filter((p) => !p.sameTab && p.presence && p.presence.ang).map((p) => p.presence.ang),
     connected: () => !!live.room && live.mode !== 'off',
     receiving: () => live.mode === 'receptor',
-    resume() { if (live.mode === 'receptor' && live.paused) { live.paused = false; applyLast(); render(); } }
+    resume() { if (live.mode === 'receptor' && live.paused) { live.paused = false; applyLast(); render(); } },
+    // entrar en la sala con un papel (lo usa el modo OBS: ?obs=1)
+    join(m, name) { if (name) { live.name = name; if ($('liveName')) $('liveName').value = name; } if (live.mode !== m) setMode(m); }
   };
 
   // ---------- Conexión ----------
