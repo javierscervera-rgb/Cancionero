@@ -72,6 +72,7 @@ En la versión publicada en Claude aparece el botón **En directo**:
 - **Modo Cita automático**: una estrofa entera entre corchetes `[` … `]` se proyecta en modo Cita (los corchetes no se ven; en la hoja sale en cursiva). Los corchetes dentro de una línea, como las repeticiones, no cuentan.
 - **Presentación**: sus botones solo se pueden pulsar si algún dispositivo tiene la pantalla completa activada.
 - **Ver en directo**: al abrir el panel se conecta a la sala (sin papel) y muestra quién está conectado y con qué papel; al cerrarlo sin activarse, se desconecta.
+- **Apagado automático del directo**: si el dispositivo tiene la pantalla apagada (página oculta) 10 minutos o pasa una hora sin ninguna acción (tocar, teclear, rueda), «Ver en directo» se desactiva solo y lo avisa. No se aplica en el modo OBS.
 - **Autor**: bajo el título de cada canción (tocarlo para escribirlo o cambiarlo; vacío = sin autor). También se pide al añadir una canción. Se guarda en Drive (operación `author`) y el buscador encuentra por autor. Los autores encontrados con seguridad (por el título o por ser canciones conocidas) están en `authors-seed.js` y se suben una sola vez (operación `seed`), solo donde no haya autor.
 - **✎ Edición** (última pastilla de la barra de colecciones, antes «Nueva colección»): crear colecciones eligiendo en qué cancioneros aparecen, cambiar en qué cancioneros aparece cada una (casillas) y borrarlas (✕, dos toques; las canciones no se borran). Se guarda en Drive para todos (operaciones `catLists` y `delCat`). Las colecciones de la web ya no se vuelven a añadir solas a Drive.
 - **Marcador y orden**: el marcador de cada canción (A01, B02…) se cambia tocándolo en la cabecera de la canción; se guarda en Drive (operación `mark`, o `marks` para varios a la vez; vacío = vuelve al código). En el Cancionero Parroquia los marcadores son la inicial de la colección y su número dentro de ella (T01…, AD01… Adoración, AL Aleluya, AV Adviento, CA Canciones entrada, CO Cordero; el resto con una letra). El botón «01 / A–Z» junto a ABC ordena la lista por marcador o por nombre (se recuerda en el dispositivo). El buscador también encuentra por marcador.
@@ -124,6 +125,15 @@ Solo hay una versión del cancionero: la guardada en Google Drive (cuenta de la 
 - Los archivos `songs*.js` del repositorio sirven de reserva sin conexión. Si se añade una canción nueva a esos archivos, la web la sube sola a Drive la primera vez que alguien la abre.
 - **Eliminar una canción**: en el editor de la canción (✎ Editar), botón **🗑 Eliminar canción**, que pide confirmación. Se quita del cancionero y de las selecciones para todos; su código queda anotado en `deleted` dentro de `cancionero.json`, para que no se vuelva a subir sola desde `songs*.js` ni se reutilice para otra canción. Se puede recuperar desde la copia de seguridad del día. Requiere la versión del script con la operación `delSong` (ver abajo).
 - Cuando cambia `apps-script/Code.gs`, hay que copiarlo en el proyecto de Apps Script y publicarlo de nuevo (**Implementar → Gestionar implementaciones → editar → Nueva versión**), manteniendo la misma URL.
+
+## Versión segura
+
+Dirección: https://cancionero.sansebastianmartir.es/seguro/ (lleva a `/?seguro=1`).
+
+- No se conecta a Google Drive: no descarga ni guarda nada allí. Todos los cambios (letras, acordes, comentarios, colecciones, selección, autores, marcadores…) se quedan **solo en ese dispositivo**.
+- Su almacenamiento va aparte del de la versión normal (claves `cms:` en vez de `cm:`), así que lo que se cambie en la segura nunca se sube a Drive, ni siquiera al abrir luego la versión normal en el mismo navegador.
+- Parte de la última copia del cancionero que el dispositivo descargó con la versión normal (o, si no hay, de los `songs*.js` del repositorio).
+- En la cabecera se ve «🔒 Seguro». «✎ Edición» abre las colecciones locales; el multimedia que no esté ya descargado no se puede ver ni subir. El directo funciona igual (no pasa por Drive).
 
 ## Móvil
 

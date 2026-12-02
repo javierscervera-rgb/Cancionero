@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cancionero (seguro)</title>
+<script>
+  // Versión segura del cancionero: no guarda nada en Drive, solo en este dispositivo.
+  (function () {
+    var q = new URLSearchParams(location.search);
+    q.set('seguro', '1');
+    location.replace('../?' + q.toString() + location.hash);
+  })();
+</script>
+</head>
+<body><p><a href="../?seguro=1">Abrir el cancionero seguro</a></p></body>
+</html>

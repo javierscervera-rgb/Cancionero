@@ -847,6 +847,38 @@
 
   window.addEventListener('pagehide', () => { if (!IN_CLAUDE && live.room && live.room.leave) live.room.leave(); });
 
+  // ---------- Apagado automático de «Ver en directo» ----------
+  // - Pantalla apagada (página oculta) 10 minutos seguidos.
+  // - Ninguna acción en el dispositivo durante una hora.
+  // No se aplica en el modo OBS (?obs=1), que no tiene a nadie delante.
+  const OFF_HIDDEN = 10 * 60 * 1000, OFF_IDLE = 60 * 60 * 1000;
+  const OBS = new URLSearchParams(location.search).has('obs');
+  let lastAct = Date.now(), hiddenAt = document.visibilityState === 'hidden' ? Date.now() : 0, lastTick = Date.now(), autoOffMsg = '';
+  const touch = () => { lastAct = Date.now(); };
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((t) => window.addEventListener(t, touch, { capture: true, passive: true }));
+  function autoOff(why) {
+    if (OBS || live.mode === 'off') return;
+    setMode('off');
+    if (document.visibilityState === 'hidden') autoOffMsg = why; // se avisa al volver
+    else if ($('liveFlash')) flash(why);
+  }
+  function checkAuto() {
+    const now = Date.now();
+    // si el temporizador se ha quedado parado mucho tiempo, el dispositivo estaba dormido (pantalla apagada)
+    if (now - lastTick >= OFF_HIDDEN) autoOff('Directo desactivado: la pantalla ha estado apagada más de 10 minutos.');
+    lastTick = now;
+    if (hiddenAt && now - hiddenAt >= OFF_HIDDEN) autoOff('Directo desactivado: la pantalla ha estado apagada más de 10 minutos.');
+    else if (now - lastAct >= OFF_IDLE) autoOff('Directo desactivado: una hora sin usar el dispositivo.');
+  }
+  setInterval(checkAuto, 15000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    checkAuto();
+    hiddenAt = 0; lastTick = Date.now();
+    touch(); // volver a encender la pantalla cuenta como acción
+    if (autoOffMsg && $('liveFlash')) { flash(autoOffMsg); autoOffMsg = ''; }
+  });
+
   if (IN_CLAUDE) {
     window.claude.use('room').then((room) => {
       if (!room) return;
