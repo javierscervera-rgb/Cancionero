@@ -1549,7 +1549,7 @@
       Object.entries(obj).forEach(([code, v]) => {
         const s = SONGS.find((x) => x.code === code);
         if (!s || !v || typeof v.title !== 'string' || !Array.isArray(v.lines)) return;
-        edits[code] = { title: v.title.slice(0, 200), lines: v.lines.filter((l) => typeof l === 'string').map((l) => l.slice(0, 400)).slice(0, 400) };
+        edits[code] = { title: v.title.slice(0, 200), lines: v.lines.filter((l) => typeof l === 'string').map((l) => l.slice(0, 600)).slice(0, 600) };
         load(s); n++;
       });
       store.set('edits', edits);
@@ -1611,7 +1611,7 @@
       if (!s) return;
       let next;
       if (content && typeof content.t === 'string' && Array.isArray(content.l)) {
-        next = { title: content.t.slice(0, 200), lines: content.l.filter((x) => typeof x === 'string').map((x) => x.slice(0, 400)).slice(0, 400) };
+        next = { title: content.t.slice(0, 200), lines: content.l.filter((x) => typeof x === 'string').map((x) => x.slice(0, 600)).slice(0, 600) };
       } else next = edits[code] ? 'orig' : undefined; // el emisor usa la versión original
       const same = JSON.stringify(temp[code]) === JSON.stringify(next);
       if (same) return;

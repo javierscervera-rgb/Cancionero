@@ -51,7 +51,7 @@ function out_(o) {
 function str_(v, max) { return typeof v === 'string' ? v.slice(0, max) : ''; }
 function lines_(a) {
   if (!Array.isArray(a)) return null;
-  return a.filter(function (l) { return typeof l === 'string'; }).slice(0, 400).map(function (l) { return l.slice(0, 400); });
+  return a.filter(function (l) { return typeof l === 'string'; }).slice(0, 600).map(function (l) { return l.slice(0, 600); });
 }
 function cats_(a) {
   if (!Array.isArray(a)) return null;
