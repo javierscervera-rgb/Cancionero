@@ -77,6 +77,15 @@
   function open() { msg(''); armed = null; resetLabels(); info(); dlg.hidden = false; }
   function close() { dlg.hidden = true; }
   if ($('safeBtn')) $('safeBtn').onclick = open;
+  // Acceso bien visible encima de la lista de canciones (donde estaba el selector de cancioneros)
+  const head = $('listHead');
+  if (head) {
+    const ob = document.createElement('button');
+    ob.type = 'button'; ob.className = 'safe-open'; ob.id = 'safeOpen';
+    ob.textContent = '📂 Importar / exportar cancionero';
+    ob.onclick = open;
+    head.parentNode.insertBefore(ob, head);
+  }
   $('safeClose').onclick = close; $('safeDone').onclick = close;
   dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
   dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); e.stopPropagation(); });
