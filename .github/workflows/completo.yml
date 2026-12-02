@@ -1,0 +1,36 @@
+# Mantiene al día cancionero-completo.json (lo importa «Importar última versión» en la versión segura):
+# lee el cancionero de Drive (solo lectura, no cambia nada en Drive) y lo guarda en el repositorio si ha cambiado.
+name: Cancionero completo
+on:
+  schedule:
+    - cron: '17 */3 * * *'   # cada 3 horas
+  workflow_dispatch:          # también se puede lanzar a mano desde la pestaña Actions
+  push:
+    branches: [main]
+    paths: ['songs*.js', 'authors-seed.js', 'tools/completo.js']
+permissions:
+  contents: write
+concurrency: completo
+jobs:
+  completo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Leer el cancionero de Drive
+        run: |
+          URL=$(grep -o "https://script.google.com/macros/s/[A-Za-z0-9_-]*/exec" cloudboot.js | head -1)
+          curl -sSL --max-time 120 "$URL?rev=" -o drive.json || rm -f drive.json
+      - name: Crear cancionero-completo.json
+        run: node tools/completo.js drive.json
+      - name: Guardar si ha cambiado
+        run: |
+          rm -f drive.json
+          if git diff --quiet -- cancionero-completo.json; then echo "Sin cambios"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898783+github-actions[bot]@users.noreply.github.com"
+          git add cancionero-completo.json
+          git commit -m "Cancionero completo actualizado desde Drive"
+          git push

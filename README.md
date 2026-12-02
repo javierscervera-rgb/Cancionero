@@ -139,7 +139,7 @@ Dirección: https://cancionero.sansebastianmartir.es/seguro/ (lleva a `/?seguro=
   - **Importar archivo externo**: un `.json` de cancionero (uno exportado, el de la última versión o la copia de Drive). También acepta los archivos antiguos de cambios del editor, que se añaden al cancionero actual.
   - **Exportar cancionero**: descarga (o, en el móvil, comparte) un `.json` con todas las canciones tal como están en el dispositivo, con los cambios hechos en él; se puede importar en otro dispositivo.
   - Importar sustituye el cancionero del dispositivo y borra los cambios hechos en él (si los hay, pide pulsar dos veces). Las preferencias (tonos, tamaño de letra, pantalla…) se mantienen.
-- `cancionero-completo.json` se crea con `node tools/completo.js` (desde los `songs*.js`), o con `node tools/completo.js drive.json` a partir de la respuesta de la URL del script de Drive (`…/exec?rev=`) para que tenga los últimos cambios de Drive.
+- `cancionero-completo.json` se actualiza solo cada 3 horas desde Drive (solo lectura) con la tarea de GitHub `.github/workflows/completo.yml` (también se puede lanzar a mano en la pestaña Actions). A mano: `node tools/completo.js` (desde los `songs*.js`), o con `node tools/completo.js drive.json` a partir de la respuesta de la URL del script de Drive (`…/exec?rev=`) para que tenga los últimos cambios de Drive.
 - En la cabecera se ve «🔒 Seguro». «✎ Edición» abre las colecciones locales; el multimedia que no esté ya descargado no se puede ver ni subir. El directo funciona igual (no pasa por Drive).
 
 ## Móvil

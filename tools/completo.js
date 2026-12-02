@@ -19,9 +19,10 @@ if (arg && fs.existsSync(arg)) {
   try {
     const d = JSON.parse(fs.readFileSync(arg, 'utf8'));
     const x = d && d.doc ? d.doc : d;
-    if (x && Array.isArray(x.songs) && x.songs.length && Array.isArray(x.lists) && x.lists.length) { doc = x; source = 'drive'; }
-  } catch (e) { /* se usa el repositorio */ }
-}
+    if (x && Array.isArray(x.songs) && x.songs.length && Array.isArray(x.lists) && x.lists.length) { doc = x; source = 'drive'; if (!doc.rev && d.rev) doc.rev = d.rev; }
+  } catch (e) { /* no válido */ }
+  if (!doc) { console.error(arg + ' no contiene el cancionero de Drive: no se cambia nada.'); process.exit(1); }
+} else if (arg) { console.error('No existe ' + arg + ': no se cambia nada.'); process.exit(1); }
 
 if (!doc) {
   const ctx = { window: {} };
