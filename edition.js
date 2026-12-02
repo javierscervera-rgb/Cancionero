@@ -3,19 +3,19 @@
 (function () {
   'use strict';
   const A = window.App;
-  if (!A || !A.catMatrix) return;
+  if (!A || !A.catMatrix || window.SAFE_MODE) return; // versión segura: sin Drive, se usan las colecciones locales
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const short = (n) => n.replace(/^Cancionero\s+/i, '');
 
   const el = document.createElement('div');
   el.id = 'editionDlg'; el.className = 'coll-dlg'; el.hidden = true;
-  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'edHead');
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'edtHead');
   el.innerHTML = `
     <div class="coll-card ed-card">
       <div class="ed-top">
-        <h2 id="edHead">Edición de colecciones</h2>
-        <button class="icon-btn" id="edClose" aria-label="Cerrar">✕</button>
+        <h2 id="edtHead">Edición de colecciones</h2>
+        <button class="icon-btn" id="edtClose" aria-label="Cerrar">✕</button>
       </div>
       <p class="coll-sub muted">Marca en qué cancioneros aparece cada colección. Se guarda en Drive para todos.</p>
       <form class="ed-new" id="edForm">
@@ -89,7 +89,7 @@
   };
   function open() { msg(''); $('edName').value = ''; el.hidden = false; render(); setTimeout(() => $('edName').focus(), 30); }
   function close() { el.hidden = true; }
-  $('edClose').onclick = close;
+  $('edtClose').onclick = close;
   $('edDone').onclick = close;
   el.addEventListener('click', (e) => { if (e.target === el) close(); });
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } e.stopPropagation(); });
