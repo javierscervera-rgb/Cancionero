@@ -37,6 +37,7 @@
         <div class="ed-prev-wrap"><div class="ed-prev-label">Vista previa</div><div class="sheet ed-prev" id="edPrev"></div></div>
       </div>
       <div class="ed-foot">
+        <button class="pill danger" id="edDelete" title="Eliminar esta canción del cancionero">🗑 Eliminar canción</button>
         <button class="link-btn" id="edReset" hidden>Descartar los cambios sin guardar en Drive</button>
         <span class="ed-spacer"></span>
         <button class="pill" id="edCancel">Cancelar</button>
@@ -44,6 +45,18 @@
       </div>
       <div class="ed-foot small">
         <span class="muted" id="edNote">Se guarda en Drive para todos.</span>
+      </div>
+      <div class="ed-confirm" id="edConfirm" hidden role="alertdialog" aria-modal="true" aria-labelledby="edConfirmHead" aria-describedby="edConfirmText">
+        <div class="ed-confirm-box">
+          <h3 id="edConfirmHead">¿Eliminar la canción?</h3>
+          <p id="edConfirmText"></p>
+          <p class="muted small-note">Se borrará del cancionero compartido para todos, también de las selecciones. Si fue un error, se puede recuperar de la copia de seguridad diaria de Drive.</p>
+          <div class="ed-foot">
+            <span class="ed-spacer"></span>
+            <button class="pill" id="edConfirmNo">Cancelar</button>
+            <button class="pill danger solid" id="edConfirmYes">Eliminar</button>
+          </div>
+        </div>
       </div>
     </div>`;
   document.body.appendChild(el);
@@ -96,6 +109,7 @@
       return;
     }
     if (window.ChordEditor) window.ChordEditor.close();
+    hideConfirm();
     el.hidden = true; code = null;
     document.body.classList.remove('editing');
   }
@@ -143,7 +157,31 @@
   ta.addEventListener('keydown', (e) => {
     if (e.key === 'Tab') { e.preventDefault(); replaceRange(ta.selectionStart, ta.selectionEnd, '    '); }
   });
+  // ---------- Eliminar la canción (con confirmación) ----------
+  function showConfirm() {
+    if (!code) return;
+    const t = $('edTitle').value.trim() || initialTitle;
+    $('edConfirmText').innerHTML = 'Vas a eliminar <b>' + esc(code + ' · ' + t) + '</b>.';
+    $('edConfirm').hidden = false;
+    setTimeout(() => $('edConfirmNo').focus(), 30);
+  }
+  function hideConfirm() { $('edConfirm').hidden = true; }
+  $('edDelete').onclick = showConfirm;
+  $('edConfirmNo').onclick = () => { hideConfirm(); $('edDelete').focus(); };
+  $('edConfirm').addEventListener('click', (e) => { if (e.target === $('edConfirm')) hideConfirm(); });
+  $('edConfirmYes').onclick = () => {
+    const c = code;
+    hideConfirm();
+    close(true);
+    if (c) A.deleteSong(c);
+  };
+
   el.addEventListener('keydown', (e) => {
+    if (!$('edConfirm').hidden) {
+      if (e.key === 'Escape') { e.preventDefault(); hideConfirm(); $('edDelete').focus(); }
+      e.stopPropagation();
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save(); }
     else if (e.key === 'Escape') { e.preventDefault(); close(false); }
     e.stopPropagation();
