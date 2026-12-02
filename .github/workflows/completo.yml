@@ -1,9 +1,9 @@
-# Mantiene al día cancionero-completo.json (lo importa «Importar última versión» en la versión segura):
+# Mantiene al día cancionero-completo.json (lo importa «Importar última versión» en la versión segura), una vez a la semana:
 # lee el cancionero de Drive (solo lectura, no cambia nada en Drive) y lo guarda en el repositorio si ha cambiado.
 name: Cancionero completo
 on:
   schedule:
-    - cron: '17 */3 * * *'   # cada 3 horas
+    - cron: '17 4 * * 1'   # una vez a la semana (lunes, 05:17 en España en invierno)
   workflow_dispatch:          # también se puede lanzar a mano desde la pestaña Actions
   push:
     branches: [main]
