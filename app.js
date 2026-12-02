@@ -3,6 +3,11 @@
   const C = window.Chords;
   const SONGS = window.SONGS;
   const $ = (id) => document.getElementById(id);
+  // Canciones eliminadas desde la web: pendientes de confirmar por Drive (delSongs) y ya borradas en Drive (gone).
+  // Sus códigos no se reutilizan para canciones nuevas.
+  let delSongs = (() => { try { const v = JSON.parse(localStorage.getItem('cm:delSongs')); return Array.isArray(v) ? v : []; } catch (e) { return []; } })();
+  const gone = new Set(((window.CLOUD_BOOT && window.CLOUD_BOOT.deleted) || []).concat(delSongs));
+  for (let i = SONGS.length - 1; i >= 0; i--) if (SONGS[i] && delSongs.includes(SONGS[i].code)) SONGS.splice(i, 1);
 
   // ---------- Preferencias (localStorage protegido) ----------
   const store = {
@@ -1122,7 +1127,7 @@
     let n = 0;
     SONGS.forEach((x) => { const k = new RegExp('^' + prefix + '(\\d+)$').exec(x.code); if (k) n = Math.max(n, +k[1]); });
     let code;
-    do { n++; code = prefix + String(n).padStart(width, '0'); } while (SONGS.some((x) => x.code === code));
+    do { n++; code = prefix + String(n).padStart(width, '0'); } while (SONGS.some((x) => x.code === code) || gone.has(code));
     return code;
   }
   function createSong(title, text, cats, author) {
@@ -1524,6 +1529,34 @@
       renderList();
       notify('edit');
     },
+    // Elimina una canción del cancionero (se borra en Drive para todos)
+    deleteSong(code) {
+      const i = SONGS.findIndex((x) => x.code === code);
+      if (i < 0) return false;
+      const s = SONGS[i];
+      const ls = navList(s), k = ls.indexOf(s);
+      const next = ls[k + 1] || ls[k - 1] || null;
+      if (newSongs[code]) { delete newSongs[code]; store.set('newSongs', newSongs); }
+      if (!delSongs.includes(code)) { delSongs.push(code); store.set('delSongs', delSongs); }
+      gone.add(code);
+      SONGS.splice(i, 1);
+      SONGS.forEach((x, j) => { x.index = j; });
+      delete ORIG[code];
+      delete edits[code]; store.set('edits', edits);
+      delete notes[code]; store.set('notes', notes);
+      delete memb[code]; store.set('songLists', memb);
+      delete marks[code]; store.set('marks', marks);
+      delete authors[code]; store.set('authors', authors);
+      delete coll.songs[code]; store.set('collections', coll);
+      if (state.shifts[code] !== undefined) { delete state.shifts[code]; store.set('shifts', state.shifts); }
+      if (selLocal) Object.keys(selLocal).forEach((l) => { selLocal[l] = selLocal[l].filter((c) => c !== code); });
+      Object.keys(baseSel).forEach((l) => { baseSel[l] = (baseSel[l] || []).filter((c) => c !== code); });
+      reconcile();
+      localChanged();
+      renderLists(); renderList();
+      if (state.current === s) location.hash = next && next !== s ? '#' + next.code : '';
+      return true;
+    },
     exportEdits: () => ({ formato: 'cancionero-meriba', version: 3, canciones: JSON.parse(JSON.stringify(edits)), colecciones: JSON.parse(JSON.stringify(coll)), comentarios: JSON.parse(JSON.stringify(notes)) }),
     toggleSel: (code) => toggleSel(code),
     selection: (list) => selCodes(list),
@@ -1643,6 +1676,7 @@
       Object.entries(coll.songs).forEach(([code, list]) => out.cats.push({ code, categories: list.slice() }));
       out.sel = selLocal ? JSON.parse(JSON.stringify(selLocal)) : null; // { idLista: [códigos] }
       out.newSongs = Object.values(newSongs).map((x) => JSON.parse(JSON.stringify(x)));
+      out.delSongs = delSongs.slice();
       out.settings = store.get('settingsPending', null);
       out.lists = Object.entries(memb).map(([code, lists]) => ({ code, lists: lists.slice() }));
       out.marks = Object.entries(marks).map(([code, mark]) => ({ code, mark }));
@@ -1685,7 +1719,13 @@
       else if (!pend && (+ds.maxChars || 0) !== state.maxChars) state.maxChars = +ds.maxChars || 0;
       const byCode = {};
       SONGS.forEach((s) => { byCode[s.code] = s; });
-      const next = doc.songs.filter((d) => d && typeof d.code === 'string' && Array.isArray(d.lines)).map((d) => {
+      (Array.isArray(doc.deleted) ? doc.deleted : []).forEach((c) => gone.add(c));
+      // borrados propios que ya están en Drive dejan de estar pendientes
+      const have = new Set(doc.songs.map((d) => d && d.code));
+      const delBefore = delSongs.length;
+      delSongs = delSongs.filter((c) => have.has(c));
+      if (delSongs.length !== delBefore) store.set('delSongs', delSongs);
+      const next = doc.songs.filter((d) => d && typeof d.code === 'string' && Array.isArray(d.lines) && !delSongs.includes(d.code)).map((d) => {
         const s = byCode[d.code] || { code: d.code };
         s.variants = d.variants || [];
         s.list = d.list || LISTS[0].id;

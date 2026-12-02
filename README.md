@@ -122,6 +122,8 @@ Solo hay una versión del cancionero: la guardada en Google Drive (cuenta de la 
 - El botón **☁ Drive** muestra el estado, los últimos cambios y permite poner tu nombre para el registro.
 - Para volver a una copia de seguridad, hay que sustituir el contenido de `cancionero.json` y subir el número de versión (`rev`), también en la propiedad `REV` del script, para que todos los dispositivos se actualicen.
 - Los archivos `songs*.js` del repositorio sirven de reserva sin conexión. Si se añade una canción nueva a esos archivos, la web la sube sola a Drive la primera vez que alguien la abre.
+- **Eliminar una canción**: en el editor de la canción (✎ Editar), botón **🗑 Eliminar canción**, que pide confirmación. Se quita del cancionero y de las selecciones para todos; su código queda anotado en `deleted` dentro de `cancionero.json`, para que no se vuelva a subir sola desde `songs*.js` ni se reutilice para otra canción. Se puede recuperar desde la copia de seguridad del día. Requiere la versión del script con la operación `delSong` (ver abajo).
+- Cuando cambia `apps-script/Code.gs`, hay que copiarlo en el proyecto de Apps Script y publicarlo de nuevo (**Implementar → Gestionar implementaciones → editar → Nueva versión**), manteniendo la misma URL.
 
 ## Móvil
 

@@ -227,11 +227,23 @@ function apply_(doc, r) {
       var nl = lines_(ns.lines);
       if (typeof ns.code !== 'string' || !/^[A-Za-z0-9_-]{1,12}$/.test(ns.code) || !nl || typeof ns.title !== 'string' || !ns.title.trim()) return 'cancion';
       if (find_(doc, ns.code)) return 'existe';
+      // una canción eliminada no vuelve a subirse sola (p. ej. desde las canciones incluidas en la web)
+      if (Array.isArray(doc.deleted) && doc.deleted.indexOf(ns.code) >= 0) return 'existe';
       var song = { code: ns.code, title: ns.title.slice(0, 200), lines: nl, variants: [], categories: cats_(ns.categories) || [], list: str_(ns.list, 40) || doc.lists[0].id };
       if (str_(ns.author, 120).trim()) song.author = str_(ns.author, 120).trim();
       var at = -1;
       for (var k = 0; k < doc.songs.length; k++) if (doc.songs[k].list === song.list) at = k;
       if (at < 0) doc.songs.push(song); else doc.songs.splice(at + 1, 0, song);
+      return null;
+    case 'delSong':
+      // eliminar una canción: se quita del cancionero y de las selecciones; su código queda en doc.deleted
+      // (la canción sigue en la copia de seguridad diaria de Drive)
+      if (typeof r.code !== 'string') return 'cancion';
+      if (!find_(doc, r.code)) return 'hecho';
+      doc.songs = doc.songs.filter(function (x) { return x.code !== r.code; });
+      doc.deleted = Array.isArray(doc.deleted) ? doc.deleted : [];
+      if (doc.deleted.indexOf(r.code) < 0) doc.deleted.push(r.code);
+      if (doc.selections) Object.keys(doc.selections).forEach(function (l) { doc.selections[l] = (doc.selections[l] || []).filter(function (c) { return c !== r.code; }); });
       return null;
     case 'lists':
       // reordenar las listas de reproducción: r.order = [id, id, ...]

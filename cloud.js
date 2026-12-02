@@ -65,6 +65,12 @@
         if (at < 0) doc.songs.push(ns); else doc.songs.splice(at + 1, 0, ns);
         break;
       }
+      case 'delSong':
+        if (!find(r.code)) break;
+        doc.songs = doc.songs.filter((x) => x.code !== r.code);
+        doc.deleted = doc.deleted || []; if (!doc.deleted.includes(r.code)) doc.deleted.push(r.code);
+        if (doc.selections) Object.keys(doc.selections).forEach((l) => { doc.selections[l] = (doc.selections[l] || []).filter((c) => c !== r.code); });
+        break;
       case 'settings': doc.settings = doc.settings || {}; doc.settings.maxChars = r.maxChars; break;
       case 'listCats': (doc.lists || []).forEach((l) => { if (l.id === r.list) l.cats = r.cats.slice(); }); break;
       case 'sel': doc.selections = doc.selections || {}; delete doc.selection; doc.selections[r.list] = r.codes.slice(); break;
@@ -117,12 +123,13 @@
     const ops = [];
     // canciones nuevas incluidas en la web que todavía no están en Drive
     const have = new Set(st.doc.songs.map((x) => x.code));
-    (window.BUNDLE_SONGS || []).filter((x) => x && x.code && !have.has(x.code)).forEach((x) => ops.push({ op: 'addSong', code: x.code,
+    const deleted = new Set((st.doc.deleted || []).concat(p.delSongs || []));
+    (window.BUNDLE_SONGS || []).filter((x) => x && x.code && !have.has(x.code) && !deleted.has(x.code)).forEach((x) => ops.push({ op: 'addSong', code: x.code,
       song: { code: x.code, title: x.title, lines: x.lines, categories: x.categories || [], list: x.list || '' } }));
     // colecciones oficiales nuevas incluidas en la web (p. ej. «⛪️Textos Misa»): se añaden al cancionero en Drive
     // (las colecciones de cada cancionero ya se editan en ✎ Edición: Drive manda y no se vuelven a añadir solas)
     // canciones creadas desde la web en este dispositivo
-    (p.newSongs || []).filter((x) => !have.has(x.code)).forEach((x) => ops.push({ op: 'addSong', code: x.code, song: x }));
+    (p.newSongs || []).filter((x) => !have.has(x.code) && !deleted.has(x.code)).forEach((x) => ops.push({ op: 'addSong', code: x.code, song: x }));
     p.addCats.forEach((name) => ops.push({ op: 'addCat', name }));
     p.songs.forEach((x) => ops.push({ op: 'song', code: x.code, title: x.title, lines: x.lines }));
     p.notes.forEach((x) => ops.push({ op: 'note', code: x.code, text: x.text }));
@@ -138,6 +145,8 @@
     }
     p.delCats.forEach((name) => ops.push({ op: 'delCat', name }));
     if (p.settings && typeof p.settings.maxChars === 'number') ops.push({ op: 'settings', maxChars: p.settings.maxChars });
+    // canciones eliminadas desde la web (las que ya no están en Drive no hace falta enviarlas)
+    (p.delSongs || []).filter((code) => have.has(code)).forEach((code) => ops.push({ op: 'delSong', code }));
     if (p.sel) Object.entries(p.sel).forEach(([list, codes]) => ops.push({ op: 'sel', list, codes }));
     if (!ops.length) return;
     st.busy = true;
@@ -148,7 +157,7 @@
         const r = await post(Object.assign({ by: st.by }, op));
         if (!r.ok && r.error === 'existe') { stale = true; continue; }
         if (!r.ok && r.error === 'hecho') { stale = true; continue; } // otro dispositivo ya lo subió // otro dispositivo la subió antes
-        if (!r.ok && r.error === 'operacion' && (op.op === 'sel' || op.op === 'listCats' || op.op === 'settings' || op.op === 'songLists' || op.op === 'mark' || op.op === 'author' || op.op === 'seed')) continue; // script aún sin esa operación: se guarda más tarde
+        if (!r.ok && r.error === 'operacion' && (op.op === 'sel' || op.op === 'listCats' || op.op === 'settings' || op.op === 'songLists' || op.op === 'mark' || op.op === 'author' || op.op === 'seed' || op.op === 'delSong')) continue; // script aún sin esa operación: se guarda más tarde
         if (!r.ok) { handleError(r.error); failed = true; break; }
         applyOp(st.doc, op);
         if (r.rev !== rev() + 1) stale = true; // alguien más ha guardado entretanto
@@ -202,13 +211,13 @@
 
   function pendingCount() {
     const p = A.pending();
-    return p.addCats.length + p.delCats.length + p.songs.length + p.notes.length + p.cats.length + (p.sel ? Object.keys(p.sel).length : 0) + (p.newSongs ? p.newSongs.length : 0) + (p.settings ? 1 : 0) + (p.lists ? p.lists.length : 0) + (p.marks ? p.marks.length : 0) + (p.authors ? p.authors.length : 0);
+    return p.addCats.length + p.delCats.length + p.songs.length + p.notes.length + p.cats.length + (p.sel ? Object.keys(p.sel).length : 0) + (p.newSongs ? p.newSongs.length : 0) + (p.settings ? 1 : 0) + (p.lists ? p.lists.length : 0) + (p.marks ? p.marks.length : 0) + (p.authors ? p.authors.length : 0) + (p.delSongs ? p.delSongs.length : 0);
   }
   function label() {
     const n = pendingCount();
     return n ? '⏳ Guardando ' + n + ' cambio(s) en Drive…' : '☁ Se guarda en Drive para todos';
   }
-  const OPS = { settings: 'cambió el máximo de caracteres', listCats: 'cambió las colecciones de', sel: 'cambió la selección', addSong: 'añadió', lists: 'reordenó las listas', song: 'editó', note: 'comentó', cats: 'cambió colecciones de', songLists: 'cambió los cancioneros de', mark: 'cambió el marcador de', seed: 'añadió datos a', author: 'cambió el autor de', marks: 'cambió los marcadores de', catLists: 'cambió los cancioneros de la colección', addCat: 'creó la colección', delCat: 'borró la colección', init: 'subió el cancionero' };
+  const OPS = { settings: 'cambió el máximo de caracteres', listCats: 'cambió las colecciones de', sel: 'cambió la selección', addSong: 'añadió', delSong: 'eliminó la canción', lists: 'reordenó las listas', song: 'editó', note: 'comentó', cats: 'cambió colecciones de', songLists: 'cambió los cancioneros de', mark: 'cambió el marcador de', seed: 'añadió datos a', author: 'cambió el autor de', marks: 'cambió los marcadores de', catLists: 'cambió los cancioneros de la colección', addCat: 'creó la colección', delCat: 'borró la colección', init: 'subió el cancionero' };
   function renderUi() {
     const ob = $('cloudOpen');
     if (ob) { ob.hidden = false; ob.textContent = st.ok === false ? '☁ Sin conexión' : '☁ Drive'; }
