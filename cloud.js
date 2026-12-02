@@ -40,52 +40,8 @@
   }
   const post = (body) => getJson(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
 
-  // Mismo cambio que hace el script en Drive, aplicado a la copia local
-  function applyOp(doc, r) {
-    const find = (code) => doc.songs.find((x) => x.code === code);
-    let s;
-    switch (r.op) {
-      case 'song': s = find(r.code); if (s) { s.title = r.title; s.lines = r.lines.slice(); } break;
-      case 'note': s = find(r.code); if (s) { if (r.text) s.comment = r.text; else delete s.comment; } break;
-      case 'cats': s = find(r.code); if (s) s.categories = r.categories.slice(); break;
-      case 'songLists': s = find(r.code); if (s) s.lists = r.lists.slice(); break;
-      case 'marks': (r.items || []).forEach((it) => { const x = find(it.code); if (x) { if (it.mark && it.mark !== x.code) x.mark = it.mark; else delete x.mark; } }); break;
-      case 'seed':
-        doc.seeds = doc.seeds || {}; doc.seeds[r.id] = true;
-        (r.authors || []).forEach((it) => { const x = find(it.code); if (x && !x.author && it.author) x.author = it.author; });
-        break;
-      case 'author': s = find(r.code); if (s) { if (r.author) s.author = r.author; else delete s.author; } break;
-      case 'mark': s = find(r.code); if (s) { if (r.mark) s.mark = r.mark; else delete s.mark; } break;
-      case 'addSong': {
-        if (find(r.song.code)) break;
-        let at = -1;
-        doc.songs.forEach((x, k) => { if (x.list === r.song.list) at = k; });
-        const ns = { code: r.song.code, title: r.song.title, lines: r.song.lines.slice(), variants: [], categories: r.song.categories.slice(), list: r.song.list };
-        if (r.song.author) ns.author = r.song.author;
-        if (at < 0) doc.songs.push(ns); else doc.songs.splice(at + 1, 0, ns);
-        break;
-      }
-      case 'delSong':
-        if (!find(r.code)) break;
-        doc.songs = doc.songs.filter((x) => x.code !== r.code);
-        doc.deleted = doc.deleted || []; if (!doc.deleted.includes(r.code)) doc.deleted.push(r.code);
-        if (doc.selections) Object.keys(doc.selections).forEach((l) => { doc.selections[l] = (doc.selections[l] || []).filter((c) => c !== r.code); });
-        break;
-      case 'settings': doc.settings = doc.settings || {}; doc.settings.maxChars = r.maxChars; break;
-      case 'listCats': (doc.lists || []).forEach((l) => { if (l.id === r.list) l.cats = r.cats.slice(); }); break;
-      case 'sel': doc.selections = doc.selections || {}; delete doc.selection; doc.selections[r.list] = r.codes.slice(); break;
-      case 'addCat': doc.customCats = doc.customCats || []; if (!doc.customCats.includes(r.name)) doc.customCats.push(r.name); break;
-      case 'catLists':
-        (doc.lists || []).forEach((l) => { l.cats = l.cats || []; const has = l.cats.includes(r.name), want = r.lists.includes(l.id); if (want && !has) l.cats.push(r.name); if (!want && has) l.cats = l.cats.filter((c) => c !== r.name); });
-        doc.customCats = (doc.customCats || []).filter((c) => c !== r.name);
-        break;
-      case 'delCat':
-        (doc.lists || []).forEach((l) => { l.cats = (l.cats || []).filter((c) => c !== r.name); });
-        doc.customCats = (doc.customCats || []).filter((c) => c !== r.name);
-        doc.songs.forEach((x) => { x.categories = (x.categories || []).filter((c) => c !== r.name); });
-        break;
-    }
-  }
+  // Mismo cambio que hace el script en Drive, aplicado a la copia local (cloudboot.js)
+  const applyOp = window.applyCloudOp;
 
   // ---------- Descargar ----------
   async function refresh() {

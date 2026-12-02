@@ -49,7 +49,7 @@
   SONGS.forEach((s) => { if (!s.list) s.list = LISTS[0].id; });
   const listById = (id) => LISTS.find((l) => l.id === id) || LISTS[0];
   let CATS = LISTS.flatMap((l) => l.cats || []); // colecciones de todos los cancioneros
-  let UPPER_CATS = listById('meriba').cats || [];
+  let UPPER_CATS = (LISTS.find((l) => l.id === 'meriba') || {}).cats || [];
   let baseCustom = (window.CLOUD_CATS || []).slice(); // colecciones creadas por los editores (compartidas)
   // Selección (compartida en Drive): canciones elegidas, en orden. selLocal = cambio aún no guardado
   // una selección por cancionero: { idLista: [códigos en orden] }
@@ -1707,7 +1707,7 @@
       const before = sig(cur);
       LISTS.splice(0, LISTS.length, ...doc.lists);
       CATS = LISTS.flatMap((l) => l.cats || []);
-      UPPER_CATS = listById('meriba').cats || [];
+      UPPER_CATS = (LISTS.find((l) => l.id === 'meriba') || {}).cats || [];
       baseCustom = Array.isArray(doc.customCats) ? doc.customCats.slice() : [];
       setBaseSel(doc.selections, doc.selection);
       MEDIA = Array.isArray(doc.media) ? doc.media.slice() : [];

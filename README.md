@@ -132,7 +132,14 @@ Dirección: https://cancionero.sansebastianmartir.es/seguro/ (lleva a `/?seguro=
 
 - No se conecta a Google Drive: no descarga ni guarda nada allí. Todos los cambios (letras, acordes, comentarios, colecciones, selección, autores, marcadores…) se quedan **solo en ese dispositivo**.
 - Su almacenamiento va aparte del de la versión normal (claves `cms:` en vez de `cm:`), así que lo que se cambie en la segura nunca se sube a Drive, ni siquiera al abrir luego la versión normal en el mismo navegador.
-- Parte de la última copia del cancionero que el dispositivo descargó con la versión normal (o, si no hay, de los `songs*.js` del repositorio).
+- Parte del último cancionero importado en el panel 🔒 (o, si no hay, de la última copia que el dispositivo descargó con la versión normal, o de los `songs*.js` del repositorio).
+- **Un solo cancionero**: se ven todas las canciones juntas, sin elegir cancionero. Las colecciones se fusionan: las que se llaman igual (sin contar mayúsculas, acentos ni símbolos, p. ej. «ESPÍRITU SANTO» y «Espíritu Santo») son una sola; las demás se juntan todas en la barra. Las selecciones de los tres cancioneros se juntan en una.
+- **Panel 🔒 Seguro** (botón de la cabecera):
+  - **Importar última versión**: descarga `cancionero-completo.json` del repositorio, con las canciones de los tres cancioneros fusionadas en un solo archivo.
+  - **Importar archivo externo**: un `.json` de cancionero (uno exportado, el de la última versión o la copia de Drive). También acepta los archivos antiguos de cambios del editor, que se añaden al cancionero actual.
+  - **Exportar cancionero**: descarga (o, en el móvil, comparte) un `.json` con todas las canciones tal como están en el dispositivo, con los cambios hechos en él; se puede importar en otro dispositivo.
+  - Importar sustituye el cancionero del dispositivo y borra los cambios hechos en él (si los hay, pide pulsar dos veces). Las preferencias (tonos, tamaño de letra, pantalla…) se mantienen.
+- `cancionero-completo.json` se actualiza solo cada 3 horas desde Drive (solo lectura) con la tarea de GitHub `.github/workflows/completo.yml` (también se puede lanzar a mano en la pestaña Actions). A mano: `node tools/completo.js` (desde los `songs*.js`), o con `node tools/completo.js drive.json` a partir de la respuesta de la URL del script de Drive (`…/exec?rev=`) para que tenga los últimos cambios de Drive.
 - En la cabecera se ve «🔒 Seguro». «✎ Edición» abre las colecciones locales; el multimedia que no esté ya descargado no se puede ver ni subir. El directo funciona igual (no pasa por Drive).
 
 ## Móvil

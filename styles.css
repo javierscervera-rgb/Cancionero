@@ -1186,6 +1186,14 @@ html.obs-transparent .screen.cita .scr-text { background: rgba(0,0,0,.55); }
 html.obs-mode body > *:not(.screen) { visibility: hidden !important; }
 
 /* Versión segura (?seguro=1): aviso en la cabecera */
-.safe-badge { display: inline-flex; align-items: center; cursor: default; background: #e8f6ec; border-color: #2e9d55; color: #1d6b39; white-space: nowrap; }
+.safe-badge { display: inline-flex; align-items: center; background: #e8f6ec; border-color: #2e9d55; color: #1d6b39; white-space: nowrap; }
 [data-theme="dark"] .safe-badge { background: #143021; color: #8fe0ab; }
 @media (max-width: 600px) { .safe-badge { padding: 0 8px; } .safe-badge .sb-t { display: none; } }
+button.safe-badge { cursor: pointer; }
+.safe-card { max-width: 460px; }
+.safe-info { margin: 10px 0; line-height: 1.5; }
+.safe-actions { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 6px; }
+.safe-actions .pill { height: auto; min-height: 48px; font-size: 15px; padding: 10px 16px; white-space: normal; }
+.safe-actions .pill.armed { border-color: #c0392b; color: #c0392b; }
+/* Versión segura: un solo cancionero (no hay listas que elegir) */
+.safe-mode .lists-head, .safe-mode #lists, .safe-mode #listsBtn { display: none !important; }
