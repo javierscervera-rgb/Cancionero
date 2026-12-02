@@ -1019,7 +1019,7 @@ body.lyrics-op .pres-ctl { display: none !important; }
 @media (max-width: 820px) {
   [data-theme="color"] .brand { font-size: 19px; gap: 6px; }
   [data-theme="color"] .brand::before { width: 26px; height: 26px; font-size: 14px; border-radius: 8px; }
-  [data-theme="color"] .chipbar .chip { font-size: 27px; padding: 12px 30px; }
+  [data-theme="color"] .chipbar .chip { font-size: 13.5px; padding: 6px 15px; }
 }
 
 /* Controles de dentro del engranaje: mismo tamaño que los demás (el doble; en el móvil, +50 %) */
@@ -1199,3 +1199,11 @@ button.safe-badge { cursor: pointer; }
 .safe-mode .lists-head, .safe-mode #lists, .safe-mode #listsBtn { display: none !important; }
 .safe-open { display: block; width: 100%; margin: 10px 0 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid #2e9d55; background: #e8f6ec; color: #1d6b39; font-weight: 700; font-size: 15px; cursor: pointer; text-align: center; }
 [data-theme="dark"] .safe-open { background: #143021; color: #8fe0ab; }
+
+/* Móvil: las colecciones mantienen el tamaño anterior (el doble solo en ordenador/tablet) */
+@media (max-width: 820px) {
+  :root { --top-h: 102px; }
+  .chipbar { height: 46px; }
+  .chipbar .chips { gap: 8px; }
+  .chipbar .chip { padding: 6px 14px; font-size: 13.5px; }
+}
