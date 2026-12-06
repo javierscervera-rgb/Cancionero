@@ -166,9 +166,13 @@
   frame().addEventListener('pointerdown', () => { if (muted !== true) setSound(true); });
 
   // ---------- Texto: tamaño de letra y márgenes (se guardan en el dispositivo) ----------
-  const TKEY = 'cm:angTxt';
-  let tx = { fs: 2.6, ml: 4, mr: 4 };   // fs en vh; márgenes en % del ancho
-  try { tx = Object.assign(tx, JSON.parse(localStorage.getItem(TKEY) || '{}')); } catch (e) { /* nada */ }
+  const TKEY = 'cm:angTxt2';
+  let tx = { fs: 2.6, ml: 12, mr: 12 };   // fs en vh; márgenes en % del ancho
+  try {
+    const saved = localStorage.getItem(TKEY);
+    if (saved) tx = Object.assign(tx, JSON.parse(saved));
+    else { const old = JSON.parse(localStorage.getItem('cm:angTxt') || '{}'); if (old.fs) tx.fs = old.fs; }   // de la versión anterior solo se conserva el tamaño de letra
+  } catch (e) { /* nada */ }
   const saveTxt = () => { try { localStorage.setItem(TKEY, JSON.stringify(tx)); } catch (e) { /* nada */ } };
   function applyTxt() {
     tx.fs = Math.max(1.2, Math.min(8, Math.round(tx.fs * 10) / 10));
