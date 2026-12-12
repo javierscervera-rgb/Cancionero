@@ -62,7 +62,8 @@
   }
   window.CLOUD_URL = SAFE ? '' : 'https://script.google.com/macros/s/AKfycbyqMIX5rAA4rqAb_TrbIkUfMqlX8zwH5KMLIw3pSF12DIj329Md5vkbMCjzA35iP_MsCQ/exec';
   // canciones incluidas en la web: las que aún no estén en Drive se suben (cloud.js)
-  try { window.BUNDLE_SONGS = JSON.parse(JSON.stringify(window.SONGS || [])); } catch (e) { window.BUNDLE_SONGS = []; }
+  // las de songs.js no llevan «list»: son del Cancionero Meribá (si no, Drive las pondría en el primer cancionero)
+  try { window.BUNDLE_SONGS = JSON.parse(JSON.stringify(window.SONGS || [])).map((x) => { if (x && !x.list) x.list = 'meriba'; return x; }); } catch (e) { window.BUNDLE_SONGS = []; }
   try { window.BUNDLE_LISTS = JSON.parse(JSON.stringify(window.LISTS || [])); } catch (e) { window.BUNDLE_LISTS = []; }
   let doc = null;
   if (SAFE) {
