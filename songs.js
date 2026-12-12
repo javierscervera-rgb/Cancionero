@@ -3315,6 +3315,40 @@ window.SONGS = [
   ]
  },
  {
+  "code": "D21",
+  "title": "ROMPE TU FRASCO",
+  "author": "A. Aizpún",
+  "lines": [
+   "SOL                           SIm",
+   "He escrito tu nombre en la arena",
+   "DO            (DOm)          SOL",
+   "He escrito tu nombre en la tierra (bis)",
+   "SOL        LAm  SIm             DO",
+   "La piedra cayó,    el juicio no vio",
+   "SOL        LAm  SIm          DO     DOm",
+   "La piedra cayó, el juicio no vio    sentencia",
+   "",
+   "SOL             SIm",
+   "Rompe tu frasco   de alabastro",
+   "   DO                DOm",
+   "Perfuma mis pies, perfuma mis pies (bis)",
+   "",
+   "MIm MIm/RE MIm/DO#       DO      SOL        DO",
+   "Tú                  publicano sentado en el último banco",
+   "MIm MIm/RE MIm/DO#       DO     SOL          RE",
+   "Tú                  publicano tirado por tus pecados",
+   "RE",
+   "Tú…",
+   "",
+   "Rompe tu frasco de alabastro",
+   "Perfuma mis pies, perfuma mis pies (bis)"
+  ],
+  "variants": [],
+  "categories": [
+   "SANACIÓN"
+  ]
+ },
+ {
   "code": "M01",
   "title": "APOCALIPSIS",
   "lines": [

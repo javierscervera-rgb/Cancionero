@@ -81,7 +81,7 @@
     const have = new Set(st.doc.songs.map((x) => x.code));
     const deleted = new Set((st.doc.deleted || []).concat(p.delSongs || []));
     (window.BUNDLE_SONGS || []).filter((x) => x && x.code && !have.has(x.code) && !deleted.has(x.code)).forEach((x) => ops.push({ op: 'addSong', code: x.code,
-      song: { code: x.code, title: x.title, lines: x.lines, categories: x.categories || [], list: x.list || '' } }));
+      song: { code: x.code, title: x.title, lines: x.lines, categories: x.categories || [], list: x.list || '', author: x.author || '' } }));
     // colecciones oficiales nuevas incluidas en la web (p. ej. «⛪️Textos Misa»): se añaden al cancionero en Drive
     // (las colecciones de cada cancionero ya se editan en ✎ Edición: Drive manda y no se vuelven a añadir solas)
     // canciones creadas desde la web en este dispositivo
