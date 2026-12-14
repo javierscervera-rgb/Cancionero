@@ -173,6 +173,8 @@ Dirección: https://cancionero.sansebastianmartir.es/seguro/ (lleva a `/?seguro=
 
 ## Ángelus / Regina Coeli
 
+> **Desactivado** (diciembre 2026): el botón y `angelus.js` ya no se cargan en `index.html`. El código sigue en el repositorio por si se quiere volver a activar.
+
 - Con el Cancionero Parroquia elegido aparece en la cabecera el botón **Ángelus** (menú: Ángelus, Regina Coeli, Quitar).
 - Solo actúa si hay algún dispositivo con la pantalla completa activada (este mismo o alguno conectado a la misma sala del directo); si no, avisa y no hace nada.
 - En esas pantallas completas: arriba (2/3) el directo de YouTube (`5lfWxoaPGRg`, empieza sin sonido) y abajo (1/3), con letra negra sobre blanco, la oración en latín: Ángelus en dos columnas (oración | Ave Maria y Gloria Patri) o Regina Cæli completo. Un selector pequeño en la esquina del vídeo cambia entre las dos.
