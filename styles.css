@@ -589,7 +589,7 @@ body.sb-dragging * { cursor: col-resize !important; }
 
 /* ---------- Móvil: la lista es un panel deslizable desde abajo ---------- */
 @media (max-width: 820px) {
-  :root { --peek: calc(58px + env(safe-area-inset-bottom)); }
+  :root { --peek: calc(36px + env(safe-area-inset-bottom)); }
   .sidebar {
     position: fixed; left: 0; right: 0; top: var(--top-h); bottom: 0; height: auto; z-index: 12;
     padding: 0 10px calc(30px + env(safe-area-inset-bottom)); border-right: 0;
@@ -1074,7 +1074,13 @@ body.lyrics-op .pres-ctl { display: none !important; }
    Abiertas solo se ve el asa; plegadas, el título. Multimedia va siempre abajo del todo y, al abrirse,
    tapa la lista menos su barra superior (donde entonces sale el título «Lista de canciones»). */
 @media (max-width: 820px) {
-  :root { --mpeek: calc(52px + env(safe-area-inset-bottom)); --shh: 58px; }
+  :root { --mpeek: calc(36px + env(safe-area-inset-bottom)); --shh: 36px; }
+  /* pestañas plegadas (o la lista tapada por Multimedia): bajitas, para dejar sitio a la letra */
+  body.sheet-closed #sheetHandle, body.msheet-open #sheetHandle, body:not(.msheet-open) #mediaHandle { padding-top: 5px; padding-bottom: 5px; margin-bottom: 0; }
+  body:not(.msheet-open) #mediaHandle { padding-bottom: calc(5px + env(safe-area-inset-bottom)); }
+  body.sheet-closed #sheetHandle .sh-grip, body.msheet-open #sheetHandle .sh-grip, body:not(.msheet-open) #mediaHandle .sh-grip { width: 36px; height: 4px; margin-bottom: 4px; }
+  body.sheet-closed #sheetHandle .sh-row, body.msheet-open #sheetHandle .sh-row, body:not(.msheet-open) #mediaHandle .sh-row { font-size: 13px; line-height: 17px; }
+  body.sheet-closed .sb-top, body.msheet-open .sb-top { padding-bottom: 0; }
   .media-bar { display: none; }
   .sh-chev { display: none !important; }
   body.sheet-open:not(.msheet-open) #sheetHandle .sh-row { display: none; }
@@ -1099,6 +1105,7 @@ body.lyrics-op .pres-ctl { display: none !important; }
   .content, body.live-on .content { padding-bottom: calc(var(--peek) + var(--mpeek) + 24px); }
   .live-bar { bottom: calc(var(--peek) + var(--mpeek) + 4px); }
   .toolbar { max-height: calc(100dvh - var(--top-h) - var(--peek) - var(--mpeek) - 12px); }
+  body.msheet-open .toolbar { display: none; }
 }
 .sidebar.drop-on { outline: 3px dashed var(--accent); outline-offset: -6px; }
 .media-prog { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 13px; }
