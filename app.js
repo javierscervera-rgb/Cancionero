@@ -1378,12 +1378,11 @@
   (function () {
     const h = $('sheetHandle'), sb = $('sidebar');
     let y0 = 0, startOpen = false, moved = false, dragging = false, travel = 0, last = 0;
-    const PEEK = 58;
     h.addEventListener('pointerdown', (e) => {
       if (!isMobile()) return;
       dragging = true; moved = false; y0 = e.clientY; last = 0;
       startOpen = document.body.classList.contains('sheet-open');
-      travel = sb.getBoundingClientRect().height - PEEK;
+      travel = sb.getBoundingClientRect().height - h.offsetHeight;
       h.setPointerCapture(e.pointerId);
     });
     h.addEventListener('pointermove', (e) => {
