@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Cancionero</title>
 <meta name="description" content="Cancioneros con acordes, transposición de tono, modo pantalla y directo">
-<link rel="stylesheet" href="styles.css?v=202612150615">
+<link rel="stylesheet" href="styles.css?v=202612150700">
 </head>
 <body>
 <header class="top">
@@ -56,6 +56,14 @@
     </div>
     <ol class="song-list" id="songList"></ol>
     <button class="media-bar" id="mediaBar" type="button" title="Mostrar el multimedia o las canciones"></button>
+  </aside>
+  <!-- móvil: pestaña de Multimedia, se despliega desde abajo y tapa la lista (menos su barra superior) -->
+  <aside class="msheet" id="mediaSheet" aria-label="Multimedia">
+    <button class="sheet-handle" id="mediaHandle" type="button" aria-expanded="false" aria-controls="mediaSheet" title="Desliza o toca para abrir o cerrar el multimedia">
+      <span class="sh-grip" aria-hidden="true"></span>
+      <span class="sh-row"><span class="sh-ico" aria-hidden="true">🎞</span><span class="sh-label" id="mediaLabel">Multimedia</span></span>
+    </button>
+    <div class="msheet-body" id="mediaBody"><ol class="song-list" id="mediaList"></ol></div>
   </aside>
 
   <div class="sb-resize" id="sbResize" role="separator" aria-orientation="vertical" aria-label="Arrastra para cambiar el ancho de la lista de canciones" title="Arrastra para cambiar el ancho de la lista (doble clic: ancho original)" tabindex="0"><span class="sb-grip" aria-hidden="true"></span></div>
@@ -131,7 +139,7 @@
 <script src="authors-seed.js?v=202612022100"></script>
 <script src="cloudboot.js?v=202612122020"></script>
 <script src="chords.js?v=202612022100"></script>
-<script src="app.js?v=202612150630"></script>
+<script src="app.js?v=202612150700"></script>
 <script src="live.js?v=202612142230"></script>
 <script src="screen.js?v=202612022100"></script>
 <script src="pres.js?v=202612022100"></script>
@@ -141,7 +149,7 @@
 <script src="edition.js?v=202612022100"></script>
 <script src="cloud.js?v=202612122020"></script>
 <script src="angelus.js?v=202612142230"></script>
-<script src="media.js?v=202612022100"></script>
+<script src="media.js?v=202612150700"></script>
 <script src="obs.js?v=202612022100"></script>
 <script src="safe.js?v=202612022100"></script>
 </body>

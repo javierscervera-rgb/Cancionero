@@ -604,9 +604,11 @@
     renderSelUi();
     const list = $('songList');
     const sel = state.tab === 'sel';
-    const mm = state.mediaMode && !sel;
-    $('sidebar').classList.toggle('media-mode', !!state.mediaMode);
-    $('mediaBtn').setAttribute('aria-pressed', String(!!state.mediaMode));
+    const mob = isMobile();
+    const mm = state.mediaMode && !sel && !mob;
+    $('sidebar').classList.toggle('media-mode', mm);
+    $('mediaBtn').setAttribute('aria-pressed', String(mob ? document.body.classList.contains('msheet-open') : !!state.mediaMode));
+    if (mob) renderMediaSheet();
     $('mediaBar').innerHTML = state.mediaMode ? '<span>♪ Canciones</span><b>▾</b>' : '<span>🎞 Multimedia' + (MEDIA.length ? ' (' + MEDIA.length + ')' : '') + '</span><b>▴</b>';
     let items = filtered();
     if (mm) { const q = fold(state.query.trim()); items = mediaItems().filter((s) => !q || s.searchText.includes(q)); }
@@ -617,13 +619,12 @@
     const chosen = new Set(selCodes());
     // la pastilla para añadir va siempre al final de la lista (todas, colección, letra, búsqueda o selección)
     const addPill = mm
-      ? '<li class="add-song media-up"><button id="mediaUpBtn" type="button"><span class="as-plus">＋</span> Subir foto, vídeo o audio</button><span class="mu-hint">o arrástralos aquí</span></li>'
+      ? MEDIA_UP
       : '<li class="add-song"><button id="addSongBtn" type="button"><span class="as-plus">＋</span> Añadir una canción</button></li>';
     list.innerHTML = (items.map((s) =>
       `<li data-code="${s.code}"${s.media ? ' class="mli"' : ''}><a href="#${s.code}" draggable="false" class="${state.current === s ? 'active' : ''}${chosen.has(s.code) ? ' sel' : ''}">` +
       (s.media
-        ? `<span class="code mthumb"${s.media.thumb ? ` style="background-image:url('${s.media.thumb}')"` : ''}>${s.media.thumb ? '' : (/^audio/.test(s.media.type) ? '♫' : '▶')}</span><span class="t">${esc(s.title)}</span>` +
-          `<span class="k mk">${mediaKind(s.media)}</span>` + (mm ? '<span class="mact"><button type="button" data-act="ren" title="Cambiar el nombre" aria-label="Cambiar el nombre">✎</button><button type="button" data-act="del" title="Borrar" aria-label="Borrar">🗑</button></span>' : '')
+        ? mediaInner(s, mm)
         : `<span class="code">${esc(markOf(s))}</span><span class="t">${esc(s.title)}</span>` +
           `<span class="k">${keyName(s, state.shifts[s.code] || 0)}</span>`) +
       (sel && state.sorting ? '<span class="drag-h" aria-label="Arrastrar para ordenar">≡</span>' : '') + '</a></li>').join('') ||
@@ -635,7 +636,22 @@
     if (ab) ab.onclick = () => openNewSong();
     if (window.Media && window.Media.bindList) window.Media.bindList(list);
   }
+  const MEDIA_UP = '<li class="add-song media-up"><button id="mediaUpBtn" type="button"><span class="as-plus">＋</span> Subir foto, vídeo o audio</button><span class="mu-hint">o arrástralos aquí</span></li>';
+  function mediaInner(s, acts) {
+    return `<span class="code mthumb"${s.media.thumb ? ` style="background-image:url('${s.media.thumb}')"` : ''}>${s.media.thumb ? '' : (/^audio/.test(s.media.type) ? '♫' : '▶')}</span><span class="t">${esc(s.title)}</span>` +
+      `<span class="k mk">${mediaKind(s.media)}</span>` + (acts ? '<span class="mact"><button type="button" data-act="ren" title="Cambiar el nombre" aria-label="Cambiar el nombre">✎</button><button type="button" data-act="del" title="Borrar" aria-label="Borrar">🗑</button></span>' : '');
+  }
+  // móvil: la pestaña de Multimedia tiene su propia lista
+  function renderMediaSheet() {
+    const ml = $('mediaList');
+    if (!ml) return;
+    $('mediaLabel').textContent = 'Multimedia' + (MEDIA.length ? ' (' + MEDIA.length + ')' : '');
+    ml.innerHTML = (mediaItems().map((s) => `<li data-code="${s.code}" class="mli"><a href="#${s.code}" draggable="false" class="${state.current === s ? 'active' : ''}">${mediaInner(s, true)}</a></li>`).join('') ||
+      '<li class="empty">Todavía no hay archivos multimedia.</li>') + MEDIA_UP;
+    if (window.Media && window.Media.bindList) window.Media.bindList(ml);
+  }
   function setMediaMode(on) {
+    if (isMobile()) { setMediaSheet(!!on); return; }
     state.mediaMode = !!on;
     store.set('mediaMode', state.mediaMode);
     if (state.tab === 'sel') { state.tab = 'all'; store.set('tab', 'all'); state.sorting = false; }
@@ -1344,11 +1360,10 @@
 
   // ---------- Móvil: lista de canciones en un panel deslizable desde abajo ----------
   const mq = matchMedia('(max-width: 820px)');
-  function isMobile() { return mq.matches; }
+  function isMobile() { return matchMedia('(max-width: 820px)').matches; } // (se usa también antes de definir mq)
   function setSheet(open) {
     const b = document.body;
-    if (!isMobile()) { b.classList.remove('sheet-open', 'sheet-closed'); return; }
-    if (!open && !state.current) open = true; // sin canción abierta no hay nada detrás
+    if (!isMobile()) { b.classList.remove('sheet-open', 'sheet-closed', 'msheet-open'); return; }
     b.classList.toggle('sheet-open', open);
     b.classList.toggle('sheet-closed', !open);
     $('sheetHandle').setAttribute('aria-expanded', String(open));
@@ -1358,9 +1373,7 @@
   function updateSheetLabel() {
     const l = $('sheetLabel');
     if (!l) return;
-    const cur = listById(state.list);
-    const open = document.body.classList.contains('sheet-open');
-    l.textContent = open || !state.current ? 'Lista de canciones' : state.current.code + ' · ' + state.current.title;
+    l.textContent = 'Lista de canciones';
   }
   (function () {
     const h = $('sheetHandle'), sb = $('sidebar');
@@ -1374,7 +1387,7 @@
       h.setPointerCapture(e.pointerId);
     });
     h.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
+      if (!dragging || document.body.classList.contains('msheet-open')) return;
       const dy = e.clientY - y0;
       if (!moved && Math.abs(dy) < 6) return;
       if (!moved) { moved = true; document.body.classList.add('sheet-dragging'); }
@@ -1387,6 +1400,7 @@
       dragging = false;
       document.body.classList.remove('sheet-dragging');
       sb.style.transform = '';
+      if (document.body.classList.contains('msheet-open')) { if (!moved || last > 40) { setMediaSheet(false); if (!moved) setSheet(true); } return; }
       if (!moved) { setSheet(!document.body.classList.contains('sheet-open')); return; }
       if (last < -40) setSheet(true);
       else if (last > 40) setSheet(false);
@@ -1407,7 +1421,52 @@
         if (on && on.scrollIntoView) on.scrollIntoView({ block: 'center' });
       }, 0);
     });
-    mq.addEventListener('change', () => setSheet(!state.current));
+    mq.addEventListener('change', () => { setSheet(!state.current); renderList(); });
+  })();
+  function setMediaSheet(open) {
+    const b = document.body;
+    if (!isMobile()) open = false;
+    b.classList.toggle('msheet-open', open);
+    $('mediaHandle').setAttribute('aria-expanded', String(open));
+    $('mediaBtn').setAttribute('aria-pressed', String(open));
+    if (open) { $('lists').classList.remove('open'); $('mediaBody').scrollTop = 0; }
+  }
+  (function () {
+    const h = $('mediaHandle'), ms = $('mediaSheet');
+    let y0 = 0, startOpen = false, moved = false, dragging = false, travel = 0, last = 0;
+    h.addEventListener('pointerdown', (e) => {
+      if (!isMobile()) return;
+      dragging = true; moved = false; y0 = e.clientY; last = 0;
+      startOpen = document.body.classList.contains('msheet-open');
+      travel = ms.getBoundingClientRect().height - h.offsetHeight;
+      h.setPointerCapture(e.pointerId);
+    });
+    h.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dy = e.clientY - y0;
+      if (!moved && Math.abs(dy) < 6) return;
+      if (!moved) { moved = true; document.body.classList.add('msheet-dragging'); }
+      last = dy;
+      const t = Math.max(0, Math.min(travel, (startOpen ? 0 : travel) + dy));
+      ms.style.transform = 'translateY(' + t + 'px)';
+    });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      document.body.classList.remove('msheet-dragging');
+      ms.style.transform = '';
+      if (!moved) setMediaSheet(!startOpen);
+      else if (last < -40) setMediaSheet(true);
+      else if (last > 40) setMediaSheet(false);
+      else setMediaSheet(startOpen);
+    };
+    h.addEventListener('pointerup', end);
+    h.addEventListener('pointercancel', end);
+    // al abrir un archivo se pliegan las dos pestañas
+    $('mediaList').addEventListener('click', (e) => {
+      if (e.defaultPrevented || !e.target.closest('a')) return;
+      setTimeout(() => { setMediaSheet(false); setSheet(false); }, 0);
+    });
   })();
 
   // Interfaz para live.js

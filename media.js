@@ -110,7 +110,10 @@
   const queue = [];
   function progress(t, kind) {
     let p = $('mediaProg');
-    if (!p) { p = document.createElement('div'); p.id = 'mediaProg'; p.className = 'media-prog'; $('mediaBar').before(p); }
+    if (!p) { p = document.createElement('div'); p.id = 'mediaProg'; p.className = 'media-prog'; }
+    // en el móvil el aviso va dentro de la pestaña de Multimedia
+    const host = matchMedia('(max-width: 820px)').matches ? $('mediaList') : $('mediaBar');
+    if (host && p.nextElementSibling !== host) host.before(p);
     p.hidden = !t; p.textContent = t || ''; p.className = 'media-prog' + (kind ? ' ' + kind : '');
     if (kind === 'ok' || kind === 'err') setTimeout(() => { if (p.textContent === t) p.hidden = true; }, kind === 'err' ? 9000 : 3500);
   }
@@ -159,12 +162,12 @@
     }
     pick.click();
   }
+  const boundLists = new WeakSet();
   let bound = false;
   function bindList(list) {
-    const up = $('mediaUpBtn');
-    if (up) up.onclick = (e) => { e.preventDefault(); chooseFiles(); };
-    if (bound) return;
-    bound = true;
+    list.querySelectorAll('#mediaUpBtn').forEach((up) => { up.onclick = (e) => { e.preventDefault(); chooseFiles(); }; });
+    if (boundLists.has(list)) return;
+    boundLists.add(list);
     // botones ✎ y 🗑 dentro de cada pastilla (no abren el archivo)
     list.addEventListener('click', (e) => {
       const b = e.target.closest('.mact button');
@@ -176,7 +179,9 @@
       else if (b.dataset.act === 'del') del(b, m);
     }, true);
     ['pointerdown', 'touchstart'].forEach((t) => list.addEventListener(t, (e) => { if (e.target.closest('.mact, .rn-in')) e.stopPropagation(); }, true));
-    // arrastrar archivos sobre la lista
+    // arrastrar archivos sobre la lista (solo una vez)
+    if (bound) return;
+    bound = true;
     const sb = $('sidebar');
     const hasFiles = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
     sb.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); sb.classList.add('drop-on'); if (!A.mediaMode()) A.setMediaMode(true); });
