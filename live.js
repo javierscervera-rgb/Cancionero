@@ -249,12 +249,12 @@
       const ls = emitters();
       return ls.length >= 2 ? 'Ya hay dos líderes en la sala (' + ls.map((p) => cleanName(p.presence.name) || 'sin nombre').join(' y ') + ').' : '';
     }
-    const p = peersList().find((x) => !x.sameTab && x.presence && x.presence.role === m);
+    // solo Letras está limitado a una persona; Recibir y Desactivado se pueden elegir siempre
+    if (m !== 'letras') return '';
+    const p = peersList().find((x) => !x.sameTab && x.presence && x.presence.role === 'letras');
     if (!p) return '';
     const n = cleanName(p.presence.name);
-    return m === 'emisor'
-      ? 'Ya hay un líder' + (n ? ' (' + n + ')' : '') + '. Solo puede haber uno en la sala.'
-      : 'Ya hay alguien en Letras' + (n ? ' (' + n + ')' : '') + '. Solo puede haber uno en la sala.';
+    return 'Ya hay alguien en Letras' + (n ? ' (' + n + ')' : '') + '. Solo puede haber uno en la sala.';
   }
   const cleanName = (n) => (n || '').replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁯﻿]/g, '').trim().slice(0, 40);
 

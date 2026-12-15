@@ -56,7 +56,12 @@
 <p class="r"><span class="v">R/.</span> Amen.</p>`
   };
 
-  // estado: { on, kind: 'angelus' | 'regina', t }
+  // estado: { on, kind: 'angelus' | 'regina', t, list: 'parroquia' }
+  // Solo vale en el Cancionero Parroquia y caduca solo a los 30 min (por si nadie pulsa «Quitar»).
+  const LIST = 'parroquia';
+  const TTL = 30 * 60 * 1000;
+  const inParroquia = () => document.body.dataset.list === LIST;
+  const valid = (a) => !!(a && a.on && a.list === LIST && typeof a.t === 'number' && Date.now() - a.t < TTL);
   let mine = null;   // lo último que se ha decidido en este dispositivo
   let cur = { on: false, kind: 'angelus', t: 0 };
 
@@ -204,7 +209,7 @@
   });
 
   function draw() {
-    const show = cur.on && window.ScreenMode.isOn();
+    const show = cur.on && inParroquia() && window.ScreenMode.isOn();
     view.hidden = !show;
     window.ScreenMode.el.classList.toggle('angelus-on', show);
     const vid = $('angVideo');
@@ -225,16 +230,23 @@
   }
   // el estado más reciente entre este dispositivo y los del directo
   function sync() {
+    // el propio estado caducado se retira también de la sala
+    if (mine && mine.on && !valid(mine)) { mine = null; if (window.Live && window.Live.setAngelus) window.Live.setAngelus(null); }
     let best = mine;
     const others = window.Live && window.Live.angelusFromPeers ? window.Live.angelusFromPeers() : [];
-    others.forEach((a) => { if (a && typeof a.t === 'number' && (!best || a.t > best.t)) best = a; });
-    cur = best && best.on ? { on: true, kind: best.kind === 'regina' ? 'regina' : 'angelus', t: best.t } : { on: false, kind: (best && best.kind) || cur.kind, t: best ? best.t : 0 };
+    // de otros dispositivos solo cuentan los apagados recientes o los encendidos válidos (Parroquia y sin caducar)
+    others.forEach((a) => {
+      if (!a || typeof a.t !== 'number' || Date.now() - a.t >= TTL) return;
+      if (a.on && !valid(a)) return;
+      if (!best || a.t > best.t) best = a;
+    });
+    cur = valid(best) ? { on: true, kind: best.kind === 'regina' ? 'regina' : 'angelus', t: best.t } : { on: false, kind: (best && best.kind) || cur.kind, t: best ? best.t : 0 };
     btn.classList.toggle('on', cur.on);
     btn.textContent = cur.on ? (cur.kind === 'regina' ? 'Regina Coeli' : 'Ángelus') + ' ●' : 'Ángelus';
     draw();
   }
   function decide(st) {
-    mine = { on: !!st.on, kind: st.kind || cur.kind, t: Date.now() };
+    mine = { on: !!st.on, kind: st.kind || cur.kind, t: Date.now(), list: LIST };
     if (window.Live && window.Live.setAngelus) window.Live.setAngelus(mine);
     sync();
   }
@@ -267,6 +279,7 @@
       e.stopPropagation();
       const k = b.dataset.k;
       if (k === 'off') { decide({ on: false }); menu.hidden = true; return; }
+      if (!inParroquia()) return; // el botón solo se ve en el Cancionero Parroquia
       // solo si algún dispositivo tiene la pantalla completa activada
       const here = window.ScreenMode.isClean();
       const there = window.Live && window.Live.fullscreenPeers ? window.Live.fullscreenPeers() : 0;
@@ -285,7 +298,12 @@
   document.addEventListener('screen-clean', () => setTimeout(draw, 50));
   window.addEventListener('resize', () => { if (cur.on) draw(); });
   // el modo Pantalla se abre/cierra: comprobar cada poco si hay que mostrarlo
-  setInterval(() => { const show = cur.on && window.ScreenMode.isOn(); if (show === view.hidden) draw(); }, 700);
+  // (y también si se cambia de cancionero o si el Ángelus ha caducado)
+  setInterval(() => {
+    if (cur.on && Date.now() - cur.t >= TTL) { sync(); return; }
+    const show = cur.on && inParroquia() && window.ScreenMode.isOn();
+    if (show === view.hidden) draw();
+  }, 700);
 
   window.Angelus = { sync, state: () => cur };
   sync();
