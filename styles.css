@@ -1106,6 +1106,7 @@ body.lyrics-op .pres-ctl { display: none !important; }
   .live-bar { bottom: calc(var(--peek) + var(--mpeek) + 4px); }
   .toolbar { max-height: calc(100dvh - var(--top-h) - var(--peek) - var(--mpeek) - 12px); }
   body.msheet-open .toolbar { display: none; }
+  .list-tools .mbtn { display: none; } /* en el móvil el multimedia tiene su propia pestaña */
 }
 .sidebar.drop-on { outline: 3px dashed var(--accent); outline-offset: -6px; }
 .media-prog { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 13px; }
