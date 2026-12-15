@@ -333,7 +333,14 @@
 
   // ---------- Índice ----------
   // Al tocar una pastilla: filtra el índice; en móvil, si estás leyendo una canción, vuelve al índice
+  // borra el texto del buscador (al elegir canción, colección, cancionero o pestaña)
+  function clearSearch() {
+    if (!state.query && !$('search').value) return false;
+    state.query = ''; $('search').value = '';
+    return true;
+  }
   function pickCategory(c) {
+    clearSearch();
     state.category = c;
     if (state.tab === 'sel') { state.tab = 'all'; state.sorting = false; store.set('tab', 'all'); }
     state.letter = null;
@@ -352,7 +359,7 @@
     state.list = id;
     store.set('list', id);
     document.body.dataset.list = id;
-    if (changed) { state.category = null; state.letter = null; }
+    if (changed) { state.category = null; state.letter = null; clearSearch(); }
     renderLists(); renderChips(); renderList();
     if (changed && !keepSong && state.current && !inL(state.current, id)) location.hash = '';
   }
@@ -563,6 +570,7 @@
   }
 
   function setTab(t) {
+    clearSearch();
     state.tab = t === 'sel' ? 'sel' : 'all';
     store.set('tab', state.tab);
     if (state.tab !== 'sel') state.sorting = false;
@@ -1387,7 +1395,18 @@
     h.addEventListener('pointerup', end);
     h.addEventListener('pointercancel', end);
     // tocar una canción (aunque sea la que ya está abierta) recoge el panel
-    $('songList').addEventListener('click', (e) => { if (isMobile() && e.target.closest('a')) setTimeout(() => setSheet(false), 0); });
+    $('songList').addEventListener('click', (e) => {
+      if (e.defaultPrevented || !e.target.closest('a')) return;
+      if (isMobile()) setTimeout(() => setSheet(false), 0);
+      // al elegir una canción se borra la búsqueda (después de abrirla, para no rehacer la lista bajo el dedo)
+      setTimeout(() => {
+        if (!clearSearch()) return;
+        renderList();
+        // con la lista completa, deja a la vista la canción elegida
+        const on = $('songList').querySelector('a.active');
+        if (on && on.scrollIntoView) on.scrollIntoView({ block: 'center' });
+      }, 0);
+    });
     mq.addEventListener('change', () => setSheet(!state.current));
   })();
 

@@ -1069,6 +1069,12 @@ body.lyrics-op .pres-ctl { display: none !important; }
   margin-top: 8px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
   font: 700 14px var(--sans); cursor: pointer; box-shadow: 0 -8px 18px -14px rgba(0,0,0,.4); }
 .media-bar b { color: var(--accent); }
+/* móvil: la barra de Multimedia pegada abajo del todo, a todo el ancho (tapa el margen inferior de la lista) */
+@media (max-width: 820px) {
+  .sidebar:has(> .media-bar) { padding-bottom: 0; }
+  .media-bar { bottom: 0; width: calc(100% + 20px); margin: 8px -10px 0;
+    border-radius: 14px 14px 0 0; border-bottom: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+}
 .sidebar.drop-on { outline: 3px dashed var(--accent); outline-offset: -6px; }
 .media-prog { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 13px; }
 .media-prog.err { background: #fde2e1; color: #a12020; }
