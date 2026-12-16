@@ -21,6 +21,8 @@
     status: 'Conectando…', ok: null, lastSync: 0
   };
   if (!st.doc || !Array.isArray(st.doc.songs)) st.doc = null;
+  st.selTried = {};
+  const SEL_ONCE = [{ code: 'P164', list: 'parroquia' }]; // Noche de paz (16-12-2026)
   const rev = () => (st.doc ? st.doc.rev || 0 : 0);
 
   function setStatus(t, ok) { st.status = t; st.ok = ok; renderUi(); }
@@ -105,6 +107,13 @@
       st.seedTried = true;
       ops.push({ op: 'seed', id: sa.id, authors: Object.entries(sa.items).map(([code, author]) => ({ code, author })) });
     }
+    // canciones de la web que se añaden una sola vez a la selección (para todos; la marca queda en doc.seeds)
+    SEL_ONCE.forEach((x) => {
+      const id = 'sel-' + x.code;
+      if ((st.doc.seeds && st.doc.seeds[id]) || st.selTried[id] || deleted.has(x.code)) return;
+      st.selTried[id] = true;
+      ops.push({ op: 'seed', id, authors: [], addSel: x });
+    });
     p.delCats.forEach((name) => ops.push({ op: 'delCat', name }));
     if (p.settings && typeof p.settings.maxChars === 'number') ops.push({ op: 'settings', maxChars: p.settings.maxChars });
     // canciones eliminadas desde la web (las que ya no están en Drive no hace falta enviarlas)
@@ -122,6 +131,12 @@
         if (!r.ok && r.error === 'operacion' && (op.op === 'sel' || op.op === 'listCats' || op.op === 'settings' || op.op === 'songLists' || op.op === 'mark' || op.op === 'author' || op.op === 'seed' || op.op === 'delSong')) continue; // script aún sin esa operación: se guarda más tarde
         if (!r.ok) { handleError(r.error); failed = true; break; }
         applyOp(st.doc, op);
+        if (op.addSel) { // con la selección recién leída, para no pisar otros cambios
+          const { code, list } = op.addSel, f = await getJson(URL_ + '?rev=');
+          const cur = (f.doc && f.doc.selections && f.doc.selections[list]) || [];
+          if (f.doc && f.doc.songs.some((x) => x.code === code) && !cur.includes(code)) await post({ by: st.by, op: 'sel', list, codes: cur.concat(code) });
+          stale = true;
+        }
         if (r.rev !== rev() + 1) stale = true; // alguien más ha guardado entretanto
         st.doc.rev = r.rev;
       }

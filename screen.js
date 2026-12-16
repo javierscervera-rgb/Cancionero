@@ -21,9 +21,16 @@
     playfair: { label: 'Playfair Display', css: '"Playfair Display", serif', g: 'Playfair+Display:wght@500;700' }
   };
 
-  const cfg = Object.assign({ size: 7, t: 8, b: 8, l: 6, r: 6, font: 'sans', bold: false, align: 'center' }, store.get('screen', {}));
+  const cfg = Object.assign({ size: 7, t: 8, b: 8, l: 6, r: 6, font: 'sans', bold: false, align: 'center', deco: '', decoW: 10 }, store.get('screen', {}));
   if (!['left', 'center', 'right'].includes(cfg.align)) cfg.align = 'center';
   if (!FONTS[cfg.font]) cfg.font = 'sans';
+  // Adornos del borde: tiras horizontales que se repiten (carpeta adornos/). La parte de abajo de la
+  // imagen va hacia fuera y la de arriba hacia la letra. «reps»: veces que se repite el dibujo en la tira.
+  const DECOS = {
+    navidad: { label: 'Navidad (campanas y lazos)', src: 'adornos/navidad.png', reps: 1 }
+  };
+  if (!DECOS[cfg.deco]) cfg.deco = '';
+  if (!(cfg.decoW >= 4 && cfg.decoW <= 20)) cfg.decoW = 10;
   const save = () => store.set('screen', cfg);
   let on = false, clean = false, uiTimer = null, guideTimer = null;
 
@@ -31,6 +38,7 @@
   const el = document.createElement('div');
   el.id = 'screen'; el.className = 'screen'; el.hidden = true;
   el.innerHTML = `
+    <canvas class="scr-deco" id="scrDeco" aria-hidden="true"></canvas>
     <div class="scr-stage" id="scrStage"><div class="scr-text" id="scrText"></div></div>
     <div class="scr-media-box" id="scrMediaBox"></div>
     <div class="scr-guide" id="scrGuide"></div>
@@ -57,13 +65,20 @@
           <button class="sb" data-align="center" title="Texto centrado" aria-label="Texto centrado"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button>
           <button class="sb" data-align="right" title="Texto a la derecha" aria-label="Texto a la derecha"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg></button>
         </span>
-        <button class="sb" id="scrCfg" aria-expanded="false" title="Fuente y negrita">Aa</button>
+        <button class="sb" id="scrDecoBtn" aria-pressed="false" title="Poner o quitar el adorno de los bordes"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="16" rx="2"/><rect x="6.5" y="8" width="11" height="8" rx="1" stroke-dasharray="2 2"/></svg><span class="txt"> Adorno</span></button>
+        <button class="sb" id="scrCfg" aria-expanded="false" title="Fuente, negrita y adorno">Aa</button>
         <button class="sb accent" id="scrFs" title="Pantalla completa (F)">⛶<span class="txt"> Pantalla completa</span></button>
       </div>
       <div class="scr-row cfg">
         <span class="sg"><span class="sl">Fuente</span>
           <select id="scrFont" aria-label="Fuente de la letra"></select>
           <button class="sb" id="scrBold" aria-pressed="false" title="Negrita"><b>N</b></button>
+        </span>
+        <span class="sg"><span class="sl">Adorno</span>
+          <select id="scrDecoSel" aria-label="Adorno de los bordes"></select>
+          <button class="sb" id="scrDecoDown" title="Adorno más estrecho" aria-label="Adorno más estrecho">−</button>
+          <span class="sv" id="scrDecoW"></span>
+          <button class="sb" id="scrDecoUp" title="Adorno más ancho" aria-label="Adorno más ancho">+</button>
         </span>
       </div>
     </div>`;
@@ -75,6 +90,66 @@
     o.value = k; o.textContent = f.label; o.style.fontFamily = f.css;
     sel.appendChild(o);
   });
+
+  // ---------- Adorno de los bordes ----------
+  const decoSel = $('scrDecoSel');
+  [['', 'Ninguno']].concat(Object.entries(DECOS).map(([k, d]) => [k, d.label])).forEach(([k, label]) => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = label; decoSel.appendChild(o);
+  });
+  const decoImgs = {};
+  let decoKey = '';
+  function decoImg(k) {
+    if (!decoImgs[k]) { const im = decoImgs[k] = new Image(); im.onload = () => { if (on) drawDeco(); }; im.src = DECOS[k].src; }
+    return decoImgs[k];
+  }
+  const decoPx = () => (cfg.deco ? Math.round(cfg.decoW * window.innerHeight / 100) : 0);
+  // Cuatro tiras pegadas por dentro al límite del cuadro, unidas en las esquinas a 45°.
+  // El dibujo se repite un número entero de veces en cada lado, para que las esquinas sean simétricas.
+  function drawDeco() {
+    const cv = $('scrDeco'), off = !cfg.deco || (A.blank && A.blank());
+    cv.hidden = off;
+    if (off) return;
+    const im = decoImg(cfg.deco);
+    if (!im.complete || !im.naturalWidth) return;
+    const W = window.innerWidth, H = window.innerHeight, T = decoPx();
+    const x = Math.round(cfg.l * W / 100), y = Math.round(cfg.t * H / 100);
+    const w = Math.round(W - cfg.r * W / 100) - x, h = Math.round(H - cfg.b * H / 100) - y;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const key = [cfg.deco, x, y, w, h, T, dpr].join();
+    if (key === decoKey) return;
+    decoKey = key;
+    cv.style.left = x + 'px'; cv.style.top = y + 'px'; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const g = cv.getContext('2d'), reps = DECOS[cfg.deco].reps || 1;
+    const sw = im.naturalWidth / reps, sh = im.naturalHeight, unit = T * sw / sh;
+    const side = (len, cx, cy, ang, o) => { // o: solape mínimo para que no se vea la junta de las esquinas
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.translate(cx, cy); g.rotate(ang); // ahora el borde exterior es la línea de abajo (y = 0), de 0 a len
+      g.beginPath(); g.moveTo(-o, 0); g.lineTo(len + o, 0); g.lineTo(len - T + o, -T); g.lineTo(T - o, -T); g.closePath();
+      g.save(); g.clip();
+      const n = Math.max(1, Math.round(len / unit)), u = len / n;
+      for (let i = 0; i < n; i += reps) {
+        const m = Math.min(reps, n - i); // la tira entera de una vez (o la parte que haga falta)
+        g.drawImage(im, 0, 0, sw * m, sh, i * u, -T, u * m, T);
+      }
+      g.restore();
+    };
+    side(w, 0, h, 0, 0.6);              // abajo
+    side(h, w, h, -Math.PI / 2, 0);   // derecha
+    side(w, w, 0, Math.PI, 0.6);        // arriba
+    side(h, 0, 0, Math.PI / 2, 0);    // izquierda
+  }
+  function setDeco(k) {
+    cfg.deco = DECOS[k] ? k : '';
+    if (cfg.deco) cfg.decoLast = cfg.deco;
+    save(); render();
+  }
+  decoSel.onchange = () => setDeco(decoSel.value);
+  $('scrDecoBtn').onclick = () => setDeco(cfg.deco ? '' : (DECOS[cfg.decoLast] ? cfg.decoLast : Object.keys(DECOS)[0]));
+  const decoStep = (d) => { cfg.decoW = Math.max(4, Math.min(20, cfg.decoW + d)); save(); render(); };
+  $('scrDecoDown').onclick = () => decoStep(-1);
+  $('scrDecoUp').onclick = () => decoStep(1);
 
   const loadedFonts = {};
   function loadFont(k) {
@@ -144,8 +219,11 @@
   function render() {
     if (!on) return;
     const stage = $('scrStage');
-    stage.style.top = cfg.t + 'vh'; stage.style.bottom = cfg.b + 'vh';
-    stage.style.left = cfg.l + 'vw'; stage.style.right = cfg.r + 'vw';
+    // con adorno, la letra se queda por dentro de él
+    const dp = decoPx() * 1.1, edge = (v, u) => (dp ? 'calc(' + v + u + ' + ' + dp + 'px)' : v + u);
+    stage.style.top = edge(cfg.t, 'vh'); stage.style.bottom = edge(cfg.b, 'vh');
+    stage.style.left = edge(cfg.l, 'vw'); stage.style.right = edge(cfg.r, 'vw');
+    drawDeco();
     const txt = $('scrText');
     txt.style.fontFamily = FONTS[cfg.font].css;
     // alineación: el texto y el bloque se pegan a la izquierda, al centro o a la derecha del cuadro
@@ -175,6 +253,10 @@
     $('scrSize').textContent = cfg.size.toFixed(1);
     placeLines();
     sel.value = cfg.font;
+    decoSel.value = cfg.deco;
+    $('scrDecoBtn').setAttribute('aria-pressed', String(!!cfg.deco));
+    $('scrDecoW').textContent = cfg.decoW;
+    $('scrDecoDown').disabled = !cfg.deco; $('scrDecoUp').disabled = !cfg.deco;
     $('scrBold').setAttribute('aria-pressed', String(cfg.bold));
     el.querySelectorAll('[data-align]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.align === cfg.align)));
     $('scrBlank').setAttribute('aria-pressed', String(!!(A.blank && A.blank())));
@@ -303,7 +385,7 @@
   }
   ['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach((t) =>
     window.addEventListener(t, () => { if (on && !clean) wake(); }, { passive: true }));
-  window.addEventListener('resize', () => { if (on) fit(); });
+  window.addEventListener('resize', () => { if (on) { if (cfg.deco) render(); else fit(); } });
 
   // ---------- Cuadro del texto: cuatro rayas que se arrastran (forman un #) ----------
   function placeLines() {
