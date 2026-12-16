@@ -31,6 +31,10 @@
   };
   if (!DECOS[cfg.deco]) cfg.deco = '';
   if (!(cfg.decoW >= 4 && cfg.decoW <= 20)) cfg.decoW = 10;
+  // Trapecio: cuatro esquinas [x, y] en % de la pantalla (sup. izq., sup. der., inf. der., inf. izq.)
+  const quadOk = (q) => Array.isArray(q) && q.length === 4 && q.every((p) => Array.isArray(p) && p.length === 2 && p.every((v) => v >= 0 && v <= 100));
+  if (!quadOk(cfg.quad)) cfg.quad = null;
+  cfg.trap = !!(cfg.trap && cfg.quad);
   const save = () => store.set('screen', cfg);
   let on = false, clean = false, uiTimer = null, guideTimer = null;
 
@@ -38,14 +42,18 @@
   const el = document.createElement('div');
   el.id = 'screen'; el.className = 'screen'; el.hidden = true;
   el.innerHTML = `
-    <canvas class="scr-deco" id="scrDeco" aria-hidden="true"></canvas>
-    <div class="scr-stage" id="scrStage"><div class="scr-text" id="scrText"></div></div>
-    <div class="scr-media-box" id="scrMediaBox"></div>
+    <div class="scr-plane" id="scrPlane">
+      <canvas class="scr-deco" id="scrDeco" aria-hidden="true"></canvas>
+      <div class="scr-stage" id="scrStage"><div class="scr-text" id="scrText"></div></div>
+      <div class="scr-media-box" id="scrMediaBox"></div>
+    </div>
     <div class="scr-guide" id="scrGuide"></div>
     <div class="scr-line h" data-m="t" title="Arrastra: borde superior del texto"></div>
     <div class="scr-line h" data-m="b" title="Arrastra: borde inferior del texto"></div>
     <div class="scr-line v" data-m="l" title="Arrastra: borde izquierdo del texto"></div>
     <div class="scr-line v" data-m="r" title="Arrastra: borde derecho del texto"></div>
+    <svg class="scr-trap" id="scrTrap" aria-hidden="true"><polygon></polygon>${'<line></line>'.repeat(4)}</svg>
+    ${['superior izquierda', 'superior derecha', 'inferior derecha', 'inferior izquierda'].map((n, i) => `<div class="scr-corner" data-c="${i}" title="Arrastra: esquina ${n}"></div>`).join('')}
     <div class="scr-ui" id="scrUi">
       <div class="scr-row">
         <button class="sb" id="scrExit" title="Salir del modo Pantalla (Esc)">✕<span class="txt"> Salir</span></button>
@@ -66,6 +74,10 @@
           <button class="sb" data-align="right" title="Texto a la derecha" aria-label="Texto a la derecha"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg></button>
         </span>
         <button class="sb" id="scrDecoBtn" aria-pressed="false" title="Poner o quitar el adorno de los bordes"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="16" rx="2"/><rect x="6.5" y="8" width="11" height="8" rx="1" stroke-dasharray="2 2"/></svg><span class="txt"> Adorno</span></button>
+        <span class="sg">
+          <button class="sb" id="scrTrapBtn" aria-pressed="false" title="Trapecio: mover cada esquina por separado; la letra se deforma con la forma" aria-label="Trapecio"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6.5 5.5l12-2 3 17-19-3z"/></svg><span class="txt"> Trapecio</span></button>
+          <button class="sb" id="scrTrapReset" title="Volver a poner recto el trapecio" aria-label="Volver a poner recto el trapecio" hidden>↺</button>
+        </span>
         <button class="sb" id="scrCfg" aria-expanded="false" title="Fuente, negrita y adorno">Aa</button>
         <button class="sb accent" id="scrFs" title="Pantalla completa (F)">⛶<span class="txt"> Pantalla completa</span></button>
       </div>
@@ -113,8 +125,9 @@
     const im = decoImg(cfg.deco);
     if (!im.complete || !im.naturalWidth) return;
     const W = window.innerWidth, H = window.innerHeight, T = decoPx();
-    const x = Math.round(cfg.l * W / 100), y = Math.round(cfg.t * H / 100);
-    const w = Math.round(W - cfg.r * W / 100) - x, h = Math.round(H - cfg.b * H / 100) - y;
+    const pl = cfg.trap ? planeSize() : null; // en trapecio, el adorno llena el plano que se deforma
+    const x = pl ? 0 : Math.round(cfg.l * W / 100), y = pl ? 0 : Math.round(cfg.t * H / 100);
+    const w = pl ? pl.w : Math.round(W - cfg.r * W / 100) - x, h = pl ? pl.h : Math.round(H - cfg.b * H / 100) - y;
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     const key = [cfg.deco, x, y, w, h, T, dpr].join();
     if (key === decoKey) return;
@@ -150,6 +163,81 @@
   const decoStep = (d) => { cfg.decoW = Math.max(4, Math.min(20, cfg.decoW + d)); save(); render(); };
   $('scrDecoDown').onclick = () => decoStep(-1);
   $('scrDecoUp').onclick = () => decoStep(1);
+
+  // ---------- Trapecio: la superficie de proyección con las cuatro esquinas libres ----------
+  // La letra, el adorno y la multimedia se componen en un rectángulo (el «plano») y una
+  // transformación de perspectiva lleva sus esquinas a las del trapecio.
+  const quadPx = () => cfg.quad.map(([x, y]) => [x * el.clientWidth / 100, y * el.clientHeight / 100]);
+  const boxQuad = () => [[cfg.l, cfg.t], [100 - cfg.r, cfg.t], [100 - cfg.r, 100 - cfg.b], [cfg.l, 100 - cfg.b]];
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  // el plano mide lo que los lados más largos: así la letra solo se encoge y no pierde nitidez
+  function planeSize() {
+    const q = quadPx();
+    return { w: Math.round(Math.max(dist(q[0], q[1]), dist(q[3], q[2]))), h: Math.round(Math.max(dist(q[0], q[3]), dist(q[1], q[2]))) };
+  }
+  function quadMatrix(q, w, h) {
+    const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
+    const ax = x1 - x2, ay = y1 - y2, bx = x3 - x2, by = y3 - y2, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3;
+    const det = ax * by - bx * ay, g = (sx * by - bx * sy) / det, k = (ax * sy - sx * ay) / det;
+    return 'matrix3d(' + [
+      (x1 - x0 + g * x1) / w, (y1 - y0 + g * y1) / w, 0, g / w,
+      (x3 - x0 + k * x3) / h, (y3 - y0 + k * y3) / h, 0, k / h,
+      0, 0, 1, 0, x0, y0, 0, 1].map((v) => +v.toFixed(10)).join() + ')';
+  }
+  // Solo valen formas sin esquinas hacia dentro ni lados cruzados o demasiado cortos
+  function quadValid(quad) {
+    const W = el.clientWidth, H = el.clientHeight, q = quad.map(([x, y]) => [x * W / 100, y * H / 100]), min = Math.min(W, H) * 0.1;
+    return q.every((p, i) => {
+      const a = q[(i + 1) % 4], b = q[(i + 2) % 4], d1 = dist(p, a), d2 = dist(a, b);
+      return d1 >= min && d2 >= min && ((a[0] - p[0]) * (b[1] - a[1]) - (a[1] - p[1]) * (b[0] - a[0])) / (d1 * d2) > 0.12;
+    });
+  }
+  function placePlane() {
+    const pl = $('scrPlane'), on4 = cfg.trap;
+    el.classList.toggle('trap', on4);
+    $('scrTrapBtn').setAttribute('aria-pressed', String(on4));
+    $('scrTrapReset').hidden = !on4;
+    if (!on4) { pl.style.cssText = ''; return; }
+    const q = quadPx(), { w, h } = planeSize();
+    pl.style.cssText = 'right:auto;bottom:auto;width:' + w + 'px;height:' + h + 'px;transform:' + quadMatrix(q, w, h);
+    $('scrTrap').querySelector('polygon').setAttribute('points', q.map((p) => p.join()).join(' '));
+    $('scrTrap').querySelectorAll('line').forEach((ln, i) => {
+      const a = q[i], b = q[(i + 1) % 4];
+      ln.setAttribute('x1', a[0]); ln.setAttribute('y1', a[1]); ln.setAttribute('x2', b[0]); ln.setAttribute('y2', b[1]);
+    });
+    el.querySelectorAll('.scr-corner').forEach((c, i) => { c.style.left = q[i][0] + 'px'; c.style.top = q[i][1] + 'px'; });
+  }
+  // Arrastrar una esquina, o un lado entero (sus dos esquinas a la vez)
+  function dragQuad(node, idx) {
+    let from = null;
+    node.addEventListener('pointerdown', (e) => {
+      e.stopPropagation(); e.preventDefault();
+      from = { x: e.clientX, y: e.clientY, q: cfg.quad.map((p) => p.slice()) };
+      node.classList.add('drag'); node.setPointerCapture(e.pointerId);
+    });
+    node.addEventListener('pointermove', (e) => {
+      if (!from) return;
+      const lim = (d, k) => Math.max(...idx.map((i) => -from.q[i][k]), Math.min(...idx.map((i) => 100 - from.q[i][k]), d));
+      const dx = lim((e.clientX - from.x) / el.clientWidth * 100, 0), dy = lim((e.clientY - from.y) / el.clientHeight * 100, 1);
+      const r2 = (v) => Math.max(0, Math.min(100, Math.round(v * 100) / 100));
+      const q = from.q.map((p, i) => (idx.includes(i) ? [r2(p[0] + dx), r2(p[1] + dy)] : p));
+      if (!quadValid(q)) return;
+      cfg.quad = q; render();
+    });
+    const end = () => {
+      if (!from) return;
+      from = null; node.classList.remove('drag'); save();
+      justDragged = true; setTimeout(() => { justDragged = false; }, 250);
+    };
+    node.addEventListener('pointerup', end);
+    node.addEventListener('pointercancel', end);
+    node.addEventListener('click', (e) => e.stopPropagation());
+  }
+  el.querySelectorAll('.scr-corner').forEach((c, i) => dragQuad(c, [i]));
+  $('scrTrap').querySelectorAll('line').forEach((ln, i) => dragQuad(ln, [i, (i + 1) % 4]));
+  // Empieza con la forma del cuadro recto; al quitarlo vuelve el cuadro y el trapecio se recuerda
+  $('scrTrapBtn').onclick = () => { cfg.trap = !cfg.trap; if (cfg.trap && !cfg.quad) cfg.quad = boxQuad(); save(); render(); };
+  $('scrTrapReset').onclick = () => { cfg.quad = boxQuad(); save(); render(); };
 
   const loadedFonts = {};
   function loadFont(k) {
@@ -219,10 +307,14 @@
   function render() {
     if (!on) return;
     const stage = $('scrStage');
+    placePlane();
     // con adorno, la letra se queda por dentro de él
     const dp = decoPx() * 1.1, edge = (v, u) => (dp ? 'calc(' + v + u + ' + ' + dp + 'px)' : v + u);
-    stage.style.top = edge(cfg.t, 'vh'); stage.style.bottom = edge(cfg.b, 'vh');
-    stage.style.left = edge(cfg.l, 'vw'); stage.style.right = edge(cfg.r, 'vw');
+    if (cfg.trap) stage.style.inset = dp + 'px';
+    else {
+      stage.style.top = edge(cfg.t, 'vh'); stage.style.bottom = edge(cfg.b, 'vh');
+      stage.style.left = edge(cfg.l, 'vw'); stage.style.right = edge(cfg.r, 'vw');
+    }
     drawDeco();
     const txt = $('scrText');
     txt.style.fontFamily = FONTS[cfg.font].css;
@@ -351,7 +443,7 @@
   // Tocar la letra: tercio izquierdo = anterior, resto = siguiente.
   // Mantener pulsado 0,7 s sale de la pantalla completa / modo limpio.
   let pressTimer = null, longPressed = false;
-  $('scrStage').parentElement.addEventListener('pointerdown', (e) => {
+  el.addEventListener('pointerdown', (e) => {
     if (e.target.closest('#scrUi') || e.target.closest('.scr-line')) return;
     longPressed = false;
     clearTimeout(pressTimer);
@@ -385,7 +477,7 @@
   }
   ['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach((t) =>
     window.addEventListener(t, () => { if (on && !clean) wake(); }, { passive: true }));
-  window.addEventListener('resize', () => { if (on) { if (cfg.deco) render(); else fit(); } });
+  window.addEventListener('resize', () => { if (on) { if (cfg.deco || cfg.trap) render(); else fit(); } });
 
   // ---------- Cuadro del texto: cuatro rayas que se arrastran (forman un #) ----------
   function placeLines() {
