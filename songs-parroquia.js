@@ -4899,5 +4899,28 @@ window.SONGS.push(...[
   "⛪️Textos Misa"
  ],
  "list": "parroquia"
+},
+{
+ "code": "P164",
+ "title": "Noche de paz",
+ "lines": [
+  "Noche de paz, noche de amor,",
+  "ha nacido el Redentor",
+  "y los ángeles cantando están:",
+  "«Gloria a Dios, gloria al Rey celestial».",
+  "Duerme el Niño Jesús.",
+  "",
+  "Noche de paz, noche de amor,",
+  "todo duerme en derredor.",
+  "Entre sus astros que esparcen su luz,",
+  "bella, anunciando al Niñito Jesús,",
+  "brilla la estrella de paz,",
+  "brilla la estrella de paz."
+ ],
+ "variants": [],
+ "categories": [
+  "Adviento, Navidad"
+ ],
+ "list": "parroquia"
 }
 ]);
