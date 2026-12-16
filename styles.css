@@ -1173,6 +1173,11 @@ body.lyrics-op .pres-ctl { display: none !important; }
   body.screen-mode .msheet, body.letras-ui .msheet { display: none; }
   /* con las pestañas plegadas, la letra no queda debajo de ellas */
   body.sheet-closed:not(.msheet-open) .content { padding-bottom: calc(var(--peek) + var(--mpeek) + 40px); }
+  /* pestañas plegadas el doble de altas (72 px) para que sea más fácil desplegarlas */
+  :root { --peek: 72px; --mpeek: 72px; --shh: 72px; }
+  body.sheet-closed #sheetHandle, body.msheet-open #sheetHandle, body:not(.msheet-open) #mediaHandle { padding-top: 20px; padding-bottom: 20px; }
+  body.sheet-closed #sheetHandle .sh-grip, body.msheet-open #sheetHandle .sh-grip, body:not(.msheet-open) #mediaHandle .sh-grip { width: 44px; height: 5px; margin-bottom: 6px; }
+  body.sheet-closed #sheetHandle .sh-row, body.msheet-open #sheetHandle .sh-row, body:not(.msheet-open) #mediaHandle .sh-row { font-size: 15px; line-height: 20px; }
 }
 .media-prog { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 13px; }
 .media-prog.err { background: #fde2e1; color: #a12020; }
