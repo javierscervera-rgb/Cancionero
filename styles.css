@@ -710,6 +710,14 @@ body.screen-mode > *:not(#screen):not(.live-bar):not(.live-panel) { visibility: 
 @media (pointer: coarse) { .song-list a { touch-action: none; } }
 .sidebar.sorting .song-list a { touch-action: none; cursor: grab; }
 .sidebar.sorting .song-list a .t, .sidebar.sorting .song-list a .code { pointer-events: none; }
+/* En modo «ordenar» las pastillas tiemblan un poco para que se note el modo.
+   Se usa «rotate» (no «transform») para no pisar el desplazamiento de arrastrar. */
+@keyframes sort-wiggle { 0%, 100% { rotate: -0.45deg; } 50% { rotate: 0.45deg; } }
+.sidebar.sorting .song-list li > a { animation: sort-wiggle .26s ease-in-out infinite; transform-origin: 50% 50%; }
+.sidebar.sorting .song-list li:nth-child(2n) > a { animation-duration: .3s; animation-delay: -.12s; }
+.sidebar.sorting .song-list li:nth-child(3n) > a { animation-duration: .28s; animation-delay: -.07s; }
+.sidebar.sorting .song-list li.dragging > a { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sidebar.sorting .song-list li > a { animation: none; } }
 
 /* Mientras la lista se desplaza las pastillas son solo texto: sin toques, resaltados ni animaciones */
 .song-list a { -webkit-tap-highlight-color: transparent; }
