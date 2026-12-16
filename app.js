@@ -346,7 +346,7 @@
     state.letter = null;
     renderChips();
     renderList();
-    if (isMobile()) setSheet(true);
+    setSheet(true);
     $('sidebar').scrollTop = 0;
     const on = document.querySelector('#chips .chip.on');
     if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
@@ -604,11 +604,11 @@
     renderSelUi();
     const list = $('songList');
     const sel = state.tab === 'sel';
-    const mob = isMobile();
-    const mm = state.mediaMode && !sel && !mob;
-    $('sidebar').classList.toggle('media-mode', mm);
-    $('mediaBtn').setAttribute('aria-pressed', String(mob ? document.body.classList.contains('msheet-open') : !!state.mediaMode));
-    if (mob) renderMediaSheet();
+    // el multimedia va en su propia pestaña (móvil, tablet y ordenador)
+    const mm = false;
+    $('sidebar').classList.remove('media-mode');
+    $('mediaBtn').setAttribute('aria-pressed', String(document.body.classList.contains('msheet-open')));
+    renderMediaSheet();
     $('mediaBar').innerHTML = state.mediaMode ? '<span>♪ Canciones</span><b>▾</b>' : '<span>🎞 Multimedia' + (MEDIA.length ? ' (' + MEDIA.length + ')' : '') + '</span><b>▴</b>';
     let items = filtered();
     if (mm) { const q = fold(state.query.trim()); items = mediaItems().filter((s) => !q || s.searchText.includes(q)); }
@@ -651,14 +651,14 @@
     if (window.Media && window.Media.bindList) window.Media.bindList(ml);
   }
   function setMediaMode(on) {
-    if (isMobile()) { setMediaSheet(!!on); return; }
+    setMediaSheet(!!on); return;
     state.mediaMode = !!on;
     store.set('mediaMode', state.mediaMode);
     if (state.tab === 'sel') { state.tab = 'all'; store.set('tab', 'all'); state.sorting = false; }
     renderList();
     $('sidebar').scrollTop = 0;
   }
-  $('mediaBtn').onclick = () => setMediaMode(!state.mediaMode);
+  $('mediaBtn').onclick = () => setMediaMode(!document.body.classList.contains('msheet-open'));
   $('songCode').onclick = editMark;
   $('songAuthor').onclick = editAuthor;
   $('songAuthor').onkeydown = (e) => { if (e.key === 'Enter' && e.target === $('songAuthor')) editAuthor(); };
@@ -674,7 +674,7 @@
     if (state.current) { const ls = navList(state.current); updatePager(ls, ls.indexOf(state.current)); }
   };
   renderSortBtn();
-  $('mediaBar').onclick = () => setMediaMode(!state.mediaMode);
+  $('mediaBar').onclick = () => setMediaMode(!document.body.classList.contains('msheet-open'));
   // reproducción del multimedia (la deciden el líder o Letras; la sigue la pantalla completa)
   function setMState(p, fromSync) {
     const n = Object.assign({}, state.ms, p);
@@ -1363,7 +1363,6 @@
   function isMobile() { return matchMedia('(max-width: 820px)').matches; } // (se usa también antes de definir mq)
   function setSheet(open) {
     const b = document.body;
-    if (!isMobile()) { b.classList.remove('sheet-open', 'sheet-closed', 'msheet-open'); return; }
     b.classList.toggle('sheet-open', open);
     b.classList.toggle('sheet-closed', !open);
     $('sheetHandle').setAttribute('aria-expanded', String(open));
@@ -1379,7 +1378,6 @@
     const h = $('sheetHandle'), sb = $('sidebar');
     let y0 = 0, startOpen = false, moved = false, dragging = false, travel = 0, last = 0;
     h.addEventListener('pointerdown', (e) => {
-      if (!isMobile()) return;
       dragging = true; moved = false; y0 = e.clientY; last = 0;
       startOpen = document.body.classList.contains('sheet-open');
       travel = sb.getBoundingClientRect().height - h.offsetHeight;
@@ -1420,11 +1418,12 @@
         if (on && on.scrollIntoView) on.scrollIntoView({ block: 'center' });
       }, 0);
     });
-    mq.addEventListener('change', () => { setSheet(!state.current); renderList(); });
+    // en tablet y ordenador la lista empieza abierta; en el móvil, plegada si hay canción
+    mq.addEventListener('change', () => { setSheet(isMobile() ? !state.current : true); renderList(); });
+    if (!document.body.classList.contains('sheet-closed')) setSheet(isMobile() ? !state.current : true);
   })();
   function setMediaSheet(open) {
     const b = document.body;
-    if (!isMobile()) open = false;
     b.classList.toggle('msheet-open', open);
     $('mediaHandle').setAttribute('aria-expanded', String(open));
     $('mediaBtn').setAttribute('aria-pressed', String(open));
@@ -1434,7 +1433,6 @@
     const h = $('mediaHandle'), ms = $('mediaSheet');
     let y0 = 0, startOpen = false, moved = false, dragging = false, travel = 0, last = 0;
     h.addEventListener('pointerdown', (e) => {
-      if (!isMobile()) return;
       dragging = true; moved = false; y0 = e.clientY; last = 0;
       startOpen = document.body.classList.contains('msheet-open');
       travel = ms.getBoundingClientRect().height - h.offsetHeight;
@@ -1464,7 +1462,7 @@
     // al abrir un archivo se pliegan las dos pestañas
     $('mediaList').addEventListener('click', (e) => {
       if (e.defaultPrevented || !e.target.closest('a')) return;
-      setTimeout(() => { setMediaSheet(false); setSheet(false); }, 0);
+      if (isMobile()) setTimeout(() => { setMediaSheet(false); setSheet(false); }, 0); // en pantallas grandes se ve al lado
     });
   })();
 
@@ -1527,7 +1525,7 @@
     mstate: () => Object.assign({}, state.ms),
     setMState: (p, fromSync) => setMState(p, fromSync),
     msPos: (ms) => msPos(ms),
-    mediaMode: () => state.mediaMode,
+    mediaMode: () => document.body.classList.contains('msheet-open'),
     setMediaMode: (on) => setMediaMode(on),
     open: (code) => { location.hash = '#' + code; },
     para: () => state.para,

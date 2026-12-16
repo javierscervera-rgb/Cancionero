@@ -112,7 +112,7 @@
     let p = $('mediaProg');
     if (!p) { p = document.createElement('div'); p.id = 'mediaProg'; p.className = 'media-prog'; }
     // en el móvil el aviso va dentro de la pestaña de Multimedia
-    const host = matchMedia('(max-width: 820px)').matches ? $('mediaList') : $('mediaBar');
+    const host = $('mediaList');
     if (host && p.nextElementSibling !== host) host.before(p);
     p.hidden = !t; p.textContent = t || ''; p.className = 'media-prog' + (kind ? ' ' + kind : '');
     if (kind === 'ok' || kind === 'err') setTimeout(() => { if (p.textContent === t) p.hidden = true; }, kind === 'err' ? 9000 : 3500);
@@ -182,14 +182,17 @@
     // arrastrar archivos sobre la lista (solo una vez)
     if (bound) return;
     bound = true;
-    const sb = $('sidebar');
     const hasFiles = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
-    sb.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); sb.classList.add('drop-on'); if (!A.mediaMode()) A.setMediaMode(true); });
-    sb.addEventListener('dragleave', (e) => { if (e.target === sb || !sb.contains(e.relatedTarget)) sb.classList.remove('drop-on'); });
-    sb.addEventListener('drop', (e) => {
-      if (!hasFiles(e)) return;
-      e.preventDefault(); sb.classList.remove('drop-on');
-      if (e.dataTransfer.files.length) upload(e.dataTransfer.files);
+    [$('sidebar'), $('mediaSheet')].forEach((sb) => {
+      if (!sb) return;
+      const ms = $('mediaSheet') || sb;
+      sb.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); ms.classList.add('drop-on'); if (!A.mediaMode()) A.setMediaMode(true); });
+      sb.addEventListener('dragleave', (e) => { if (e.target === sb || !sb.contains(e.relatedTarget)) ms.classList.remove('drop-on'); });
+      sb.addEventListener('drop', (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault(); ms.classList.remove('drop-on');
+        if (e.dataTransfer.files.length) upload(e.dataTransfer.files);
+      });
     });
   }
   function rename(li, m) {

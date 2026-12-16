@@ -1108,7 +1108,64 @@ body.lyrics-op .pres-ctl { display: none !important; }
   body.msheet-open .toolbar { display: none; }
   .list-tools .mbtn { display: none; } /* en el móvil el multimedia tiene su propia pestaña */
 }
-.sidebar.drop-on { outline: 3px dashed var(--accent); outline-offset: -6px; }
+.sidebar.drop-on, .msheet.drop-on { outline: 3px dashed var(--accent); outline-offset: -6px; }
+/* el multimedia ya tiene su propia pestaña en todos los tamaños */
+.media-bar, .list-tools .mbtn { display: none !important; }
+
+/* ---------- Tablet y ordenador: las mismas pestañas que en el móvil, en la columna de la izquierda ----------
+   Abiertas solo se ve el asa; plegadas, el título abajo a la izquierda y la letra ocupa todo el ancho.
+   Multimedia, al abrirse, tapa la lista menos su barra superior. */
+@media (min-width: 821px) {
+  :root { --peek: 36px; --mpeek: 36px; --shh: 36px; }
+  body.sheet-closed:not(.msheet-open) .layout { grid-template-columns: 0 1fr; }
+  .layout > .content { grid-column: 2; grid-row: 1; } /* la lista flota, la letra siempre en la segunda columna */
+  body.sheet-closed:not(.msheet-open) .sb-resize { display: none; }
+  .sb-resize { z-index: 14; }
+  .sidebar {
+    position: fixed; left: 0; width: var(--sbw, 320px); top: var(--top-h); bottom: 0; height: auto; z-index: 12;
+    padding: 0 10px calc(var(--mpeek) + 24px); border-top: 1px solid var(--line); border-radius: 18px 18px 0 0;
+    box-shadow: 0 -12px 30px -18px rgba(0,0,0,.35);
+    transform: translateY(0); transition: transform .32s cubic-bezier(.2,.8,.2,1);
+  }
+  body.sheet-closed .sidebar { transform: translateY(calc(100% - var(--peek) - var(--mpeek))); overflow: hidden; }
+  body.sheet-dragging .sidebar { transition: none; }
+  body.msheet-open .sidebar { transform: translateY(0); overflow: hidden; }
+  body.sheet-closed .lists-head, body.sheet-closed .lists, body.sheet-closed .list-head, body.sheet-closed .sidebar .song-list,
+  body.msheet-open .sidebar .song-list, body.msheet-open .sidebar .lists, body.msheet-open .sidebar .lists-head, body.msheet-open .sidebar .list-head { visibility: hidden; }
+  .sb-top { display: block; position: sticky; top: 0; z-index: 5; background: var(--panel); margin: 0 -10px; padding: 0 10px 4px; border-radius: 18px 18px 0 0; }
+  .sheet-handle {
+    display: block; width: calc(100% + 20px); margin: 0 -10px 6px; padding: 8px 16px 10px; border: 0; background: transparent;
+    color: var(--ink); text-align: left; cursor: grab; touch-action: none;
+  }
+  .sh-grip { display: block; width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 8px; }
+  .sheet-handle:hover .sh-grip { background: var(--accent); }
+  .sh-row { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+  .sh-ico { color: var(--accent); }
+  .sh-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sh-chev { display: none !important; }
+  body.sheet-open:not(.msheet-open) #sheetHandle .sh-row { display: none; }
+  body.sheet-open:not(.msheet-open) #sheetHandle .sh-grip { margin-bottom: 2px; }
+  /* pestañas plegadas: bajitas */
+  body.sheet-closed #sheetHandle, body.msheet-open #sheetHandle, body:not(.msheet-open) #mediaHandle { padding-top: 5px; padding-bottom: 5px; margin-bottom: 0; }
+  body.sheet-closed #sheetHandle .sh-grip, body.msheet-open #sheetHandle .sh-grip, body:not(.msheet-open) #mediaHandle .sh-grip { width: 36px; height: 4px; margin-bottom: 4px; }
+  body.sheet-closed #sheetHandle .sh-row, body.msheet-open #sheetHandle .sh-row, body:not(.msheet-open) #mediaHandle .sh-row { font-size: 13px; line-height: 17px; }
+  body.sheet-closed .sb-top, body.msheet-open .sb-top { padding-bottom: 0; }
+  .msheet {
+    display: flex; flex-direction: column; position: fixed; left: 0; width: var(--sbw, 320px); bottom: 0; top: calc(var(--top-h) + var(--shh)); z-index: 13;
+    background: var(--panel); border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; box-shadow: 0 -12px 30px -18px rgba(0,0,0,.35);
+    transform: translateY(calc(100% - var(--mpeek))); transition: transform .32s cubic-bezier(.2,.8,.2,1);
+  }
+  body.msheet-open .msheet { transform: translateY(0); }
+  body.msheet-dragging .msheet { transition: none; }
+  .msheet .sheet-handle { width: 100%; margin: 0; }
+  body.msheet-open .msheet .sheet-handle { padding-bottom: 6px; }
+  body.msheet-open .msheet .sh-row { display: none; }
+  .msheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 24px; visibility: hidden; }
+  body.msheet-open .msheet-body { visibility: visible; }
+  body.screen-mode .msheet, body.letras-ui .msheet { display: none; }
+  /* con las pestañas plegadas, la letra no queda debajo de ellas */
+  body.sheet-closed:not(.msheet-open) .content { padding-bottom: calc(var(--peek) + var(--mpeek) + 40px); }
+}
 .media-prog { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--ink); font-size: 13px; }
 .media-prog.err { background: #fde2e1; color: #a12020; }
 .media-prog.ok { background: #e3f6e6; color: #1c6b2c; }
