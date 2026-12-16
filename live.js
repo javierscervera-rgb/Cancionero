@@ -740,7 +740,7 @@
     const presTopic = base + '/pres/' + myId, syncTopic = base + '/sync/' + myId;
     const subs = {}, peerSubs = [], connSubs = [];
     const presences = new Map();
-    let myPresence = {}, client = null, connected = false, closed = false, brokerIdx = 0, hb = null;
+    let myPresence = {}, client = null, connected = false, closed = false, brokerIdx = 0, hb = null, lastRx = Date.now(), connStart = Date.now();
     const freeze = (o) => Object.freeze(o);
     const snapshot = () => [freeze({ peer: myId, isMe: true, sameTab: true, kind: 'viewer', guest: false, by: null, presence: myPresence, updatedAt: Date.now() })]
       .concat([...presences].map(([id, pr]) => freeze({ peer: id, isMe: false, sameTab: false, kind: 'viewer', guest: false, by: null, presence: pr, updatedAt: Date.now() })));
@@ -757,23 +757,29 @@
       if (closed) return;
       const url = BROKERS[brokerIdx % BROKERS.length];
       let opened = false;
-      client = window.mqtt.connect(url, {
-        clientId: myId, clean: true, keepalive: 20, reconnectPeriod: 3000, connectTimeout: 8000,
+      const c = window.mqtt.connect(url, {
+        clientId: myId, clean: true, keepalive: 20, reconnectPeriod: 2000, connectTimeout: 8000, resubscribe: false,
         will: { topic: presTopic, payload: '', retain: true, qos: 1 }
       });
+      client = c;
+      lastRx = connStart = Date.now();
       const failTimer = setTimeout(() => {
-        if (!opened && !closed) { try { client.end(true); } catch (e) { /* nada */ } brokerIdx++; connect(); }
+        if (!opened && !closed && client === c) { try { c.end(true); } catch (e) { /* nada */ } brokerIdx++; connect(); }
       }, 9000);
-      client.on('connect', () => {
-        opened = true; clearTimeout(failTimer);
-        client.subscribe([base + '/pres/+', base + '/sync/+'], { qos: 1 });
+      // cualquier paquete recibido (también la respuesta al ping) demuestra que la conexión vive
+      c.on('packetreceive', () => { if (client === c) lastRx = Date.now(); });
+      c.on('connect', () => {
+        if (client !== c) return;
+        opened = true; clearTimeout(failTimer); lastRx = Date.now();
+        // al (re)conectar se vuelve a pedir todo: llegan otra vez la presencia y el último estado de cada uno
+        c.subscribe([base + '/pres/+', base + '/sync/+'], { qos: 1 });
         setConn(true);
         publishPresence();
         firePeers([myId]);
       });
-      client.on('close', () => setConn(false));
-      client.on('offline', () => setConn(false));
-      client.on('message', (topic, payload) => {
+      c.on('close', () => { if (client === c) setConn(false); });
+      c.on('offline', () => { if (client === c) setConn(false); });
+      c.on('message', (topic, payload) => {
         const parts = topic.split('/'); const kind = parts[3], peer = parts[4];
         if (!peer || peer === myId) return;
         const text = payload ? payload.toString() : '';
@@ -798,6 +804,7 @@
       connect();
       // latido: mantiene la presencia fresca y limpia a quien desaparece sin avisar
       hb = setInterval(() => {
+        checkAlive(60000);
         publishPresence();
         let gone = [];
         presences.forEach((pr, id) => { if (pr.t && Date.now() - pr.t > 90000) gone.push(id); });
@@ -806,7 +813,25 @@
       }, 30000);
     }).catch(() => { setConn(false); flash('No se pudo cargar el modo en directo (¿sin conexión a internet?).'); });
 
+    // Reconexión forzada: si la conexión está caída o lleva un rato muda (pasa tras dormir el equipo o
+    // al volver de segundo plano en el móvil), se tira y se abre otra nueva en el acto.
+    function hardReconnect() {
+      if (closed || !window.mqtt) return;
+      const old = client; client = null;
+      setConn(false);
+      if (old) { try { old.removeAllListeners(); old.end(true); } catch (e) { /* nada */ } }
+      connect();
+    }
+    function checkAlive(maxQuiet) {
+      if (closed || !window.mqtt) return;
+      // sin conexión: se da 10 s al intento en curso (o a la reconexión automática) y si no, se empieza de cero
+      if (!client || !connected) { if (!client || Date.now() - connStart > 10000) hardReconnect(); return; }
+      if (Date.now() - lastRx > maxQuiet) hardReconnect();
+    }
+
     return {
+      // al volver al primer plano / recuperar la red: comprobar y, si hace falta, reconectar ya
+      wake() { checkAlive(30000); if (connected) publishPresence(); },
       emit(topic, data) {
         if (topic === 'sync' && client && connected) client.publish(syncTopic, JSON.stringify(data), { retain: true, qos: 0 });
         return Promise.resolve();
@@ -845,13 +870,41 @@
     live.room = null; live.connected = false; live.following = null; live.last = null; live.myPeer = null;
   }
 
-  window.addEventListener('pagehide', () => { if (!IN_CLAUDE && live.room && live.room.leave) live.room.leave(); });
+  // Al cerrar la página de verdad se sale de la sala. Si solo pasa a segundo plano o se guarda en la
+  // caché del navegador (persisted), la conexión se mantiene y se revisa al volver.
+  window.addEventListener('pagehide', (e) => { if (!e.persisted && !IN_CLAUDE && live.room && live.room.leave) live.room.leave(); });
+  function wakeConn() {
+    if (IN_CLAUDE || !live.room) return;
+    if (live.room.wake) live.room.wake();
+  }
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted || IN_CLAUDE) return;
+    // vuelve de la caché del navegador: se rehace la conexión con el mismo papel
+    if (live.room) { const m = live.mode; disconnectP2P(); if (m !== 'off') setMode(m); else render(); }
+  });
+  window.addEventListener('online', wakeConn);
+  window.addEventListener('focus', wakeConn);
+
+  // ---------- Pantalla siempre encendida mientras el directo está activo ----------
+  // Evita que el ordenador o el móvil se duerman (y corten la conexión) mientras se proyecta o se sigue.
+  let wakeLock = null;
+  async function keepAwake() {
+    const want = document.visibilityState === 'visible' && (live.mode !== 'off' || (window.ScreenMode && window.ScreenMode.isOn && window.ScreenMode.isOn()));
+    try {
+      if (want && !wakeLock && navigator.wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      } else if (!want && wakeLock) { const w = wakeLock; wakeLock = null; await w.release(); }
+    } catch (e) { wakeLock = null; /* el navegador no lo permite: no pasa nada */ }
+  }
+  setInterval(keepAwake, 5000);
 
   // ---------- Apagado automático de «Ver en directo» ----------
-  // - Pantalla apagada (página oculta) 10 minutos seguidos.
-  // - Ninguna acción en el dispositivo durante una hora.
+  // - Pantalla apagada o página en segundo plano 3 horas seguidas (antes, 10 min: cortaba al cambiar de app).
+  // - Ninguna acción en el dispositivo durante una hora, solo para el líder: quien recibe, proyecta las
+  //   letras o tiene la pantalla completa no toca nada y no se le debe cortar.
   // No se aplica en el modo OBS (?obs=1), que no tiene a nadie delante.
-  const OFF_HIDDEN = 10 * 60 * 1000, OFF_IDLE = 60 * 60 * 1000;
+  const OFF_HIDDEN = 3 * 60 * 60 * 1000, OFF_IDLE = 60 * 60 * 1000;
   const OBS = new URLSearchParams(location.search).has('obs');
   let lastAct = Date.now(), hiddenAt = document.visibilityState === 'hidden' ? Date.now() : 0, lastTick = Date.now(), autoOffMsg = '';
   const touch = () => { lastAct = Date.now(); };
@@ -865,15 +918,18 @@
   function checkAuto() {
     const now = Date.now();
     // si el temporizador se ha quedado parado mucho tiempo, el dispositivo estaba dormido (pantalla apagada)
-    if (now - lastTick >= OFF_HIDDEN) autoOff('Directo desactivado: la pantalla ha estado apagada más de 10 minutos.');
+    if (now - lastTick >= OFF_HIDDEN) autoOff('Directo desactivado: el dispositivo ha estado dormido más de 3 horas.');
     lastTick = now;
-    if (hiddenAt && now - hiddenAt >= OFF_HIDDEN) autoOff('Directo desactivado: la pantalla ha estado apagada más de 10 minutos.');
-    else if (now - lastAct >= OFF_IDLE) autoOff('Directo desactivado: una hora sin usar el dispositivo.');
+    const onlyWatching = live.mode === 'receptor' || live.mode === 'letras' || (window.ScreenMode && window.ScreenMode.isOn && window.ScreenMode.isOn());
+    if (hiddenAt && now - hiddenAt >= OFF_HIDDEN) autoOff('Directo desactivado: la página ha estado en segundo plano más de 3 horas.');
+    else if (!onlyWatching && now - lastAct >= OFF_IDLE) autoOff('Directo desactivado: una hora sin usar el dispositivo.');
   }
   setInterval(checkAuto, 15000);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); keepAwake(); return; }
     checkAuto();
+    wakeConn(); // al volver: si la conexión se cayó en segundo plano, se rehace en el acto
+    keepAwake();
     hiddenAt = 0; lastTick = Date.now();
     touch(); // volver a encender la pantalla cuenta como acción
     if (autoOffMsg && $('liveFlash')) { flash(autoOffMsg); autoOffMsg = ''; }
