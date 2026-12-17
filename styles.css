@@ -319,7 +319,7 @@ body.screen-mode .live-panel { z-index: 80; }
 .scr-row.cfg { display: none; }
 .screen.cfg-open .scr-row.cfg { display: flex; }
 #scrCfg[aria-expanded="true"] { background: #fff; color: #000; }
-@media (max-width: 520px) { .scr-ui .sb .txt { display: none; } .scr-ui { bottom: 6px; } }
+@media (max-width: 520px) { .scr-ui .sb .txt { display: none; } .scr-ui select { max-width: 44vw; } .scr-ui { bottom: 6px; } }
 /* En modo Pantalla el aviso del directo va arriba para no tapar los controles */
 body.screen-mode .live-bar { top: calc(12px + env(safe-area-inset-top)); bottom: auto; background: rgba(40,40,40,.92); color: #fff; border: 1px solid rgba(255,255,255,.15); }
 body.screen-mode .live-bar.mini { top: 12px; background: rgba(40,40,40,.92); }

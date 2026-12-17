@@ -27,7 +27,10 @@
   // Adornos del borde: tiras horizontales que se repiten (carpeta adornos/). La parte de abajo de la
   // imagen va hacia fuera y la de arriba hacia la letra. «reps»: veces que se repite el dibujo en la tira.
   const DECOS = {
-    navidad: { label: 'Navidad (campanas y lazos)', src: 'adornos/navidad.png', reps: 1 }
+    navidad: { label: 'Navidad (campanas y lazos)', src: 'adornos/navidad.png', reps: 1 },
+    // «parts»: en vez de repetirse entero, el dibujo se reparte por el marco. Medidas sobre una tira de w × h:
+    // línea exterior (desde la altura «line»), esquina izquierda, motivo central y esquina derecha ([desde, hasta]).
+    clasico: { label: 'Clásico (dorado)', src: 'adornos/clasico.png', parts: { w: 699, h: 76, line: 73, left: [0, 144], mid: [199, 503], right: [555, 699] } }
   };
   if (!DECOS[cfg.deco]) cfg.deco = '';
   if (!(cfg.decoW >= 4 && cfg.decoW <= 20)) cfg.decoW = 10;
@@ -134,6 +137,7 @@
     decoKey = key;
     cv.style.left = x + 'px'; cv.style.top = y + 'px'; cv.style.width = w + 'px'; cv.style.height = h + 'px';
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    if (DECOS[cfg.deco].parts) { drawParts(cv.getContext('2d'), im, DECOS[cfg.deco].parts, w, h, T, dpr); return; }
     const g = cv.getContext('2d'), reps = DECOS[cfg.deco].reps || 1;
     const sw = im.naturalWidth / reps, sh = im.naturalHeight, unit = T * sw / sh;
     const side = (len, cx, cy, ang, o) => { // o: solape mínimo para que no se vea la junta de las esquinas
@@ -152,6 +156,26 @@
     side(h, w, h, -Math.PI / 2, 0);   // derecha
     side(w, w, 0, Math.PI, 0.6);        // arriba
     side(h, 0, 0, Math.PI / 2, 0);    // izquierda
+  }
+  // Marco por partes: línea en los cuatro lados, volutas en las esquinas (arriba y abajo) y el motivo
+  // en el centro de cada lado, repetido si sobra mucho sitio. Si no cabe, el dibujo se encoge.
+  function drawParts(g, im, P, w, h, T, dpr) {
+    const px = im.naturalWidth / P.w, cw = P.left[1] - P.left[0], mw = P.mid[1] - P.mid[0], gap = 30;
+    const k = Math.min(T / P.h, w / (2 * cw + mw + 2 * gap), h / (2 * P.h + mw + 2 * gap)); // px de pantalla por unidad del dibujo
+    g.imageSmoothingQuality = 'high';
+    const part = ([a, b], x) => g.drawImage(im, a * px, 0, (b - a) * px, P.line * px, x, -P.h * k, (b - a) * k, P.line * k);
+    const side = (m, len, corner) => { // «m» pone el borde exterior en y = 0, de 0 a len, con el dibujo hacia arriba
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.transform(...m);
+      const lh = (P.h - P.line) * k;
+      g.drawImage(im, P.mid[0] * px, (P.line + 1) * px, mw * px, (P.h - P.line - 1) * px, 0, -lh, len, lh);
+      if (corner === cw) { part(P.left, 0); part(P.right, len - cw * k); }
+      const room = len - 2 * corner * k, n = Math.max(1, Math.floor(room / (mw * 1.6 * k)));
+      for (let i = 0; i < n; i++) part(P.mid, corner * k + room * (i + 0.5) / n - mw * k / 2);
+    };
+    side([1, 0, 0, 1, 0, h], w, cw);      // abajo
+    side([1, 0, 0, -1, 0, 0], w, cw);     // arriba, en espejo
+    side([0, 1, -1, 0, 0, 0], h, P.h);    // izquierda
+    side([0, 1, 1, 0, w, 0], h, P.h);     // derecha, en espejo
   }
   function setDeco(k) {
     cfg.deco = DECOS[k] ? k : '';
