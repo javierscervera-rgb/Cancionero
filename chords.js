@@ -28,7 +28,7 @@
     const minor = !!qual && qual !== 'maj';
     let bassSemi = null;
     if (bass) bassSemi = (US_ROOTS[bass] + (bassAcc === '#' ? 1 : bassAcc ? -1 : 0) + 12) % 12;
-    return { semi, minor, q: qual ? (minor ? 'm' : 'maj') : '', ext: ext || '', bassSemi };
+    return { semi, minor, q: qual ? (minor ? 'm' : 'maj') : '', ext: ext || '', bassSemi, us: true, flat: acc === 'b' };
   }
 
   function parseChord(tok) {
@@ -52,7 +52,7 @@
       if (bassAcc === '#') bassSemi += 1; else if (bassAcc) bassSemi -= 1;
       bassSemi = (bassSemi + 12) % 12;
     }
-    return { semi, minor, q, ext: ext || '', bassSemi };
+    return { semi, minor, q, ext: ext || '', bassSemi, us: false, flat: !!a && a !== '#' && a !== '♯' };
   }
 
   // Divide un token tipo "RE-LA-SIm" o "(RE," en piezas de acorde y puntuación
@@ -110,7 +110,7 @@
         for (const p of splitToken(t)) {
           if (p.punct) continue;
           const c = parseChord(p.text);
-          if (c) return { semi: c.semi, minor: c.minor };
+          if (c) return { semi: c.semi, minor: c.minor, flat: c.flat };
         }
       }
     }
@@ -134,7 +134,9 @@
       for (const p of splitToken(m[0])) {
         const c = p.punct ? null : parseChord(p.text);
         if (c) {
-          const out = chordToString(c, shift, useFlats, notation);
+          // Sin transponer y en la misma notación: se respeta lo escrito (FA#m sigue siendo FA#m, LAb sigue siendo LAb)
+          const same = ((shift % 12) + 12) % 12 === 0 && c.us === (notation === 'us');
+          const out = same ? p.text : chordToString(c, shift, useFlats, notation);
           debt += out.length - p.text.length;
           segs.push({ text: out, chord: true });
         } else segs.push({ text: p.text, chord: false });

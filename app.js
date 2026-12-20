@@ -327,7 +327,8 @@
   function keyName(song, shift) {
     if (!song.key) return '—';
     const semi = song.key.semi + shift;
-    const flats = C.prefersFlats(semi, song.key.minor);
+    // sin transponer: alteración tal como está escrita (#/b)
+    const flats = norm12(shift) === 0 && song.key.flat !== undefined ? song.key.flat : C.prefersFlats(semi, song.key.minor);
     return C.name(semi, song.key.minor, song.key.minor ? 'm' : '', '', flats, state.notation);
   }
 
