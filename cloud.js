@@ -23,6 +23,9 @@
   if (!st.doc || !Array.isArray(st.doc.songs)) st.doc = null;
   st.selTried = {};
   const SEL_ONCE = [{ code: 'P164', list: 'parroquia' }]; // Noche de paz (16-12-2026)
+  // colecciones oficiales que se añaden una sola vez a un cancionero en Drive (la marca queda en doc.seeds;
+  // si luego alguien la borra en ✎ Edición, no vuelve)
+  const CAT_ONCE = [{ list: 'meriba', cat: 'NAVIDAD' }]; // N01–N03 (21-12-2026)
   const rev = () => (st.doc ? st.doc.rev || 0 : 0);
 
   function setStatus(t, ok) { st.status = t; st.ok = ok; renderUi(); }
@@ -113,6 +116,15 @@
       if ((st.doc.seeds && st.doc.seeds[id]) || st.selTried[id] || deleted.has(x.code)) return;
       st.selTried[id] = true;
       ops.push({ op: 'seed', id, authors: [], addSel: x });
+    });
+    CAT_ONCE.forEach((x) => {
+      const id = 'cat-' + x.list + '-' + x.cat;
+      if ((st.doc.seeds && st.doc.seeds[id]) || st.selTried[id]) return;
+      st.selTried[id] = true;
+      const L = (st.doc.lists || []).find((l) => l.id === x.list);
+      if (!L) return;
+      if (!(L.cats || []).includes(x.cat)) ops.push({ op: 'listCats', list: x.list, cats: (L.cats || []).concat(x.cat) });
+      ops.push({ op: 'seed', id, authors: [] });
     });
     p.delCats.forEach((name) => ops.push({ op: 'delCat', name }));
     if (p.settings && typeof p.settings.maxChars === 'number') ops.push({ op: 'settings', maxChars: p.settings.maxChars });
