@@ -1901,7 +1901,15 @@
   ['scroll', 'pointermove', 'pointerdown', 'touchstart', 'keydown', 'wheel'].forEach((t) =>
     window.addEventListener(t, wake, { passive: true }));
   wake();
-  $('search').oninput = (e) => { state.query = e.target.value; renderList(); };
+  // al buscar se busca siempre en la lista completa: pestaña «Todas», sin colección ni letra
+  $('search').oninput = (e) => {
+    state.query = e.target.value;
+    if (state.query.trim()) {
+      if (state.tab === 'sel') { state.tab = 'all'; state.sorting = false; store.set('tab', 'all'); }
+      if (state.category || state.letter) { state.category = null; state.letter = null; renderChips(); }
+    }
+    renderList();
+  };
   $('backBtn').onclick = () => { location.hash = ''; };
 
   function updateNotationBtn() {
