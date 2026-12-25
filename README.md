@@ -9,7 +9,7 @@ Web con cancioneros (listas de reproducción), sus acordes y un **controlador de
 En el lateral izquierdo se elige el cancionero; cada uno tiene sus propias colecciones:
 
 - **Cancionero Meribá** (94 canciones, de `CANCIONERO MERIBÁ.pages`) — `songs.js`. Colección **NAVIDAD** (diciembre 2026): N01 Alabanzas al Rey, N02 Gloria in excelsis (Ángeles en las alturas) y N03 Noche de paz (noche de amor). La colección se añade una sola vez a Drive (`CAT_ONCE` en `cloud.js`).
-- **Adoración** (47 canciones, del PDF «ADORACIÓN NATALIA») — `songs-adoracion.js`. El PDF mezcla capturas, escaneos y anotaciones a mano, así que se transcribió página a página (OCR + revisión). Las canciones que coinciden con el Cancionero Meribá se toman de él, en el tono del PDF. Colecciones: Entrada, Adorando, Espíritu Santo, Virgen María, Bendición y Navidad.
+- **Adoración** (47 canciones, del PDF «ADORACIÓN NATALIA») — `songs-adoracion.js`. El PDF mezcla capturas, escaneos y anotaciones a mano, así que se transcribió página a página (OCR + revisión). Las canciones que coinciden con el Cancionero Meribá se toman de él, en el tono del PDF. Colecciones: Entrada, Adorando, Espíritu Santo, Virgen María, Bendición y Navidad. Añadidas después, en Navidad (25-12-2026): AD53 La mula y AD54 Belén, Casa del Pan (Luispo y Povedas).
 - **Cancionero Parroquia** — San Sebastián Mártir (119 canciones, del PDF) — `songs-parroquia.js`. Colecciones según su índice. De los acordes dobles se conserva solo el primero; la minúscula indica acorde menor (lam → LAm). *Quebrántame (Jesed)*, que en el PDF es una imagen, está transcrita a mano.
 
 ## Funciones
