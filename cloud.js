@@ -93,6 +93,17 @@
       const x = st.doc.songs.find((y) => y.code === code);
       if (x && !(Array.isArray(x.lists) && x.lists.length) && x.list !== list) ops.push({ op: 'songLists', code, lists: [list] });
     });
+    // arreglo: erratas de canciones ya subidas a Drive (solo si la línea sigue exactamente igual; 25-12-2026)
+    const FIX_TEXT = {
+      AD53: { 'aún no sé como es, mas pronto nacerá,': 'aún no sé cómo es, mas pronto nacerá,',
+        'Que milagro tan grande, en tan pobre portal.': 'Qué milagro tan grande, en tan pobre portal.' },
+      AD54: { 'Quién lloró desangrado en cada guerra': 'Quien lloró desangrado en cada guerra' }
+    };
+    Object.entries(FIX_TEXT).forEach(([code, fix]) => {
+      const x = st.doc.songs.find((y) => y.code === code);
+      if (!x || deleted.has(code) || p.songs.some((y) => y.code === code) || !x.lines.some((l) => fix[l])) return;
+      ops.push({ op: 'song', code, title: x.title, lines: x.lines.map((l) => fix[l] || l) });
+    });
     // colecciones oficiales nuevas incluidas en la web (p. ej. «⛪️Textos Misa»): se añaden al cancionero en Drive
     // (las colecciones de cada cancionero ya se editan en ✎ Edición: Drive manda y no se vuelven a añadir solas)
     // canciones creadas desde la web en este dispositivo
