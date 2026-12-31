@@ -170,7 +170,7 @@ Dirección: https://cancionero.sansebastianmartir.es/seguro/ (lleva a `/?seguro=
 
 ## Textos de la Misa
 
-- En el Cancionero Parroquia, la colección «⛪️Textos Misa» (la primera) contiene P120–P127: Credo apostólico, Credo Niceno, Primera lectura, Salmo responsorial, Segunda lectura, Evangelio, Gloria y «El Señor reciba…». Las lecturas largas están partidas en párrafos de unas pocas frases para proyectarlas.
+- En el Cancionero Parroquia, la colección «⛪️Textos Misa» (la primera) contiene P120–P127: Credo apostólico, Credo Niceno, Primera lectura, Salmo responsorial, Segunda lectura, Evangelio, Gloria y «El Señor reciba…». Las lecturas largas están partidas en párrafos de unas pocas frases para proyectarlas. Añadidas el 31-12-2026: P167 Te Deum (fin de año) y P168 Oración a la Virgen María (fin de año).
 - Las colecciones oficiales nuevas que se añadan a los archivos `songs*.js` se suben solas a Drive (operación `listCats` del script).
 
 ## Ángelus / Regina Coeli
