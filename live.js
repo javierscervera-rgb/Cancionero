@@ -734,12 +734,30 @@
     return mqttLoading;
   }
 
+  // Temporizador que no se frena en segundo plano: los navegadores (y App Nap en el Mac) retrasan mucho
+  // los setInterval de una página oculta o tapada por otra ventana, y entonces la presencia deja de
+  // renovarse y los demás creen que el dispositivo se ha ido. Los temporizadores de un Worker no se frenan así.
+  function ticker(ms, fn) {
+    try {
+      const src = 'setInterval(function(){postMessage(0)},' + ms + ')';
+      const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      w.onmessage = fn;
+      return { stop() { w.terminate(); } };
+    } catch (e) {
+      const id = setInterval(fn, ms);
+      return { stop() { clearInterval(id); } };
+    }
+  }
+  // Un dispositivo se da por ido si lleva este tiempo sin dar señales (se cuenta con el reloj propio al
+  // recibir, no con la hora que manda el otro: si los relojes no coinciden, no se pierde a nadie).
+  const PRES_TTL = 150000;
+
   function makeNetRoom(code) {
     const myId = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
     const base = 'cancionero-meriba/v1/' + code;
     const presTopic = base + '/pres/' + myId, syncTopic = base + '/sync/' + myId;
     const subs = {}, peerSubs = [], connSubs = [];
-    const presences = new Map();
+    const presences = new Map(), seen = new Map(); // seen: id -> última vez que llegó su presencia
     let myPresence = {}, client = null, connected = false, closed = false, brokerIdx = 0, hb = null, lastRx = Date.now(), connStart = Date.now();
     const freeze = (o) => Object.freeze(o);
     const snapshot = () => [freeze({ peer: myId, isMe: true, sameTab: true, kind: 'viewer', guest: false, by: null, presence: myPresence, updatedAt: Date.now() })]
@@ -758,7 +776,7 @@
       const url = BROKERS[brokerIdx % BROKERS.length];
       let opened = false;
       const c = window.mqtt.connect(url, {
-        clientId: myId, clean: true, keepalive: 20, reconnectPeriod: 2000, connectTimeout: 8000, resubscribe: false,
+        clientId: myId, clean: true, keepalive: 60, reconnectPeriod: 2000, connectTimeout: 8000, resubscribe: false,
         will: { topic: presTopic, payload: '', retain: true, qos: 1 }
       });
       client = c;
@@ -781,17 +799,25 @@
       c.on('offline', () => { if (client === c) setConn(false); });
       c.on('message', (topic, payload) => {
         const parts = topic.split('/'); const kind = parts[3], peer = parts[4];
-        if (!peer || peer === myId) return;
+        if (!peer) return;
         const text = payload ? payload.toString() : '';
+        if (peer === myId) {
+          // el broker ha borrado mi presencia (p. ej. el «testamento» de una conexión anterior que se
+          // cerró al reconectar): se vuelve a publicar en el acto para que los demás no me pierdan
+          if (kind === 'pres' && !text && !closed && client === c && connected) publishPresence();
+          return;
+        }
         let data = null;
         if (text) { try { data = JSON.parse(text); } catch (e) { return; } }
         if (kind === 'pres') {
-          if (!data || typeof data !== 'object' || (data.t && Date.now() - data.t > 90000)) {
+          if (!data || typeof data !== 'object') {
+            seen.delete(peer);
             if (presences.delete(peer)) firePeers([], [peer]);
             return;
           }
           const isNew = !presences.has(peer);
           presences.set(peer, freeze(data));
+          seen.set(peer, Date.now());
           firePeers(isNew ? [peer] : []);
         } else if (kind === 'sync' && data) {
           if (!presences.has(peer)) return; // solo de quien está presente
@@ -803,14 +829,14 @@
     loadMqtt().then(() => {
       connect();
       // latido: mantiene la presencia fresca y limpia a quien desaparece sin avisar
-      hb = setInterval(() => {
-        checkAlive(60000);
+      hb = ticker(30000, () => {
+        checkAlive(90000);
         publishPresence();
-        let gone = [];
-        presences.forEach((pr, id) => { if (pr.t && Date.now() - pr.t > 90000) gone.push(id); });
-        gone.forEach((id) => presences.delete(id));
+        const now = Date.now(), gone = [];
+        presences.forEach((pr, id) => { if (now - (seen.get(id) || 0) > PRES_TTL) gone.push(id); });
+        gone.forEach((id) => { presences.delete(id); seen.delete(id); });
         if (gone.length) firePeers([], gone);
-      }, 30000);
+      });
     }).catch(() => { setConn(false); flash('No se pudo cargar el modo en directo (¿sin conexión a internet?).'); });
 
     // Reconexión forzada: si la conexión está caída o lleva un rato muda (pasa tras dormir el equipo o
@@ -850,14 +876,14 @@
       onConnection(fn) { connSubs.push(fn); setTimeout(() => fn(connected), 0); return () => {}; },
       connected: () => connected,
       leave() {
-        closed = true; clearInterval(hb);
+        closed = true; if (hb) hb.stop();
         if (client) {
           try {
             if (connected) { client.publish(presTopic, '', { retain: true, qos: 1 }); client.publish(syncTopic, '', { retain: true, qos: 0 }); }
             client.end(false);
           } catch (e) { /* nada */ }
         }
-        presences.clear();
+        presences.clear(); seen.clear();
       }
     };
   }
