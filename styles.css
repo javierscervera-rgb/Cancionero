@@ -240,6 +240,7 @@ body.tb-collapsed .content { padding-right: 136px; }
 .sheet .para {
   font: inherit; white-space: pre-wrap; overflow-wrap: break-word; margin: 0 0 6px -12px; padding: 8px 12px; border-radius: 12px;
   border-left: 3px solid transparent; cursor: pointer; transition: background .25s, border-color .25s;
+  -webkit-tap-highlight-color: transparent;
   width: auto; max-width: calc(100% + 12px); outline: none;
 }
 /* Acorde + sílaba juntos: si la línea no cabe, salta entera con sus acordes */
@@ -1335,3 +1336,6 @@ button.safe-badge { cursor: pointer; }
   .chipbar .chips { gap: 8px; }
   .chipbar .chip { padding: 6px 14px; font-size: 13.5px; }
 }
+
+/* la estrofa elegida se marca al instante (la transición solo al dejar de estarlo) */
+.sheet .para.sel { transition: none; }

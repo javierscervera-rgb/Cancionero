@@ -974,7 +974,24 @@
     notifyView();
     if (!fromSync) notify('para');
   }
+  // Elegir estrofa: se hace al levantar el dedo (sin esperar al «click», que el navegador a veces
+  // retrasa o descarta si el toque llega justo después de otro o mientras se desplaza la canción).
+  // Si el dedo se ha movido (desplazar), no cuenta como toque.
+  let paraTap = null, paraTapAt = 0;
+  $('sheet').addEventListener('pointerdown', (e) => {
+    if (e.button > 0 || !e.isPrimary) { paraTap = null; return; }
+    const el = e.target.closest('.para');
+    paraTap = el ? { el, x: e.clientX, y: e.clientY, id: e.pointerId } : null;
+  });
+  $('sheet').addEventListener('pointerup', (e) => {
+    const t = paraTap; paraTap = null;
+    if (!t || t.id !== e.pointerId || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 12) return;
+    paraTapAt = Date.now();
+    selectPara(+t.el.dataset.i);
+  });
+  $('sheet').addEventListener('pointercancel', () => { paraTap = null; });
   $('sheet').addEventListener('click', (e) => {
+    if (Date.now() - paraTapAt < 700) return; // ya elegida al levantar el dedo
     const el = e.target.closest('.para');
     if (el) selectPara(+el.dataset.i);
   });
@@ -1861,8 +1878,8 @@
   let lastTouchEnd = 0;
   document.addEventListener('touchend', (e) => {
     const now = Date.now();
-    // los toques seguidos en botones (A+, A−, ◀ ▶…) cuentan todos: el zoom ya lo impide touch-action
-    if (now - lastTouchEnd < 320 && !e.target.closest('input, textarea, select, button, a, label, .sb, .tb')) e.preventDefault();
+    // los toques seguidos en botones (A+, A−, ◀ ▶…) y en las estrofas cuentan todos: el zoom ya lo impide touch-action
+    if (now - lastTouchEnd < 320 && !e.target.closest('input, textarea, select, button, a, label, .sb, .tb, .para')) e.preventDefault();
     lastTouchEnd = now;
   }, { passive: false });
   window.addEventListener('wheel', (e) => { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false });
